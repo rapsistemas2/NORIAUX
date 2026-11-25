@@ -1,0 +1,151 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter Variable", system-ui, sans-serif;
+
+  /* Superficies */
+  --color-ink: #0a1120;
+  --color-band: #0c1424;
+  --color-rail: #0d1526;
+  --color-panel-hi: #121d31;
+  --color-panel: #0f182a;
+  --color-card: #111b2e;
+  --color-well: #0e1729;
+  --color-field: #0c1526;
+  --color-chip: #23304a;
+
+  /* Bordes */
+  --color-line: #2b3954;
+  --color-line-soft: #24314b;
+  --color-line-strong: #3a4763;
+  --color-line-open: #3a4d73;
+
+  /* Texto */
+  --color-fg: #e8edf7;
+  --color-fg-2: #dce3f0;
+  --color-muted: #c9d3e6;
+
+  /* Marca y estados */
+  --color-brand: #2563eb;
+  --color-brand-ring: #5b93ff;
+  --color-brand-soft: #6aa2ff;
+  --color-brand-tint: #16264a;
+  --color-step: #4a5670;
+  --color-ok: #3fa36b;
+  --color-ok-bg: #12301f;
+  --color-ok-fg: #8be5ae;
+  --color-ok-strong: #2b7f4f;
+  --color-ok-tint: #143523;
+  --color-danger: #f87171;
+  --color-danger-fg: #fca5a5;
+  --color-info-bg: #16233b;
+  --color-info-line: #34466a;
+
+  /* Significados fijos en Dispersiones: ámbar = pendiente, cielo = retorno (editable), violeta = utilidad (fija) */
+  --color-warn: #f5a524;
+  --color-warn-bg: #3a2a0c;
+  --color-warn-fg: #fcd34d;
+  --color-sky: #38bdf8;
+  --color-sky-bg: #0c2d44;
+  --color-sky-fg: #7dd3fc;
+  --color-violet-bg: #2a2150;
+  --color-violet-line: #6d5bd0;
+  --color-violet-fg: #c4b5fd;
+
+  /* Estrategias */
+  --color-s-transferencia: #38bdf8;
+  --color-s-efectivo: #4ade80;
+  --color-s-sindicato: #c084fc;
+  --color-s-caja: #fb923c;
+  --color-s-eleven: #22d3ee;
+  --color-s-sofom: #facc15;
+  --color-s-sincruce: #f472b6;
+
+  /* ---------- Movimiento ---------- */
+  --ease-salida: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-rebote: cubic-bezier(0.2, 0.9, 0.3, 1.3);
+
+  --animate-rise: rise 0.45s var(--ease-salida) both;   /* entrada: sube y aparece */
+  --animate-pop: pop 0.35s var(--ease-rebote) both;      /* confirmaciones: crece con rebote */
+  --animate-drop: drop 0.18s var(--ease-salida) both;    /* menús desplegables */
+  --animate-expand: expand 0.28s var(--ease-salida) both; /* contenido que se abre */
+  --animate-slide-left: slide-left 0.35s var(--ease-salida) both; /* paneles laterales */
+  --animate-out: out 0.2s ease-in both;                  /* salida: se encoge y desaparece */
+  --animate-shake: shake 0.35s ease-in-out;              /* error */
+  --animate-flash: flash 0.7s ease-out;                  /* un valor cambió */
+  --animate-toast: toast 0.3s var(--ease-salida) both;
+  --animate-marcha: marcha 0.7s linear infinite;         /* línea punteada que "fluye" */
+  --animate-latido: latido 1.8s ease-in-out infinite;    /* algo listo para continuar */
+
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes pop {
+    0% { opacity: 0; transform: scale(0.85); }
+    100% { opacity: 1; transform: none; }
+  }
+  @keyframes drop {
+    from { opacity: 0; transform: translateY(-4px) scale(0.97); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes expand {
+    from { opacity: 0; transform: translateY(-6px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes slide-left {
+    from { opacity: 0; transform: translateX(24px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes out {
+    to { opacity: 0; transform: scale(0.96); }
+  }
+  @keyframes shake {
+    0%, 100% { transform: none; }
+    25% { transform: translateX(-4px); }
+    50% { transform: translateX(4px); }
+    75% { transform: translateX(-2px); }
+  }
+  @keyframes flash {
+    0% { background-color: rgb(106 162 255 / 0.28); }
+    100% { background-color: transparent; }
+  }
+  @keyframes marcha {
+    to { stroke-dashoffset: -26; } /* 26 = largo de un guion + su espacio (stroke-dasharray 7 6, ×2) */
+  }
+  @keyframes latido {
+    0%, 100% { box-shadow: 0 0 0 0 rgb(74 222 128 / 0.45); }
+    50% { box-shadow: 0 0 0 8px rgb(74 222 128 / 0); }
+  }
+  @keyframes toast {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: none; }
+  }
+}
+
+/* Transición entre pasos (navegadores que la soportan): la barra lateral, el encabezado y los
+   pasos se quedan quietos; solo el contenido cambia con un desvanecido. */
+@view-transition {
+  navigation: auto;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.22s;
+}
+
+/* Respeta a quien pide menos movimiento en su sistema. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}

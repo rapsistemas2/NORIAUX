@@ -1,0 +1,43 @@
+---
+import Icon, { type IconName } from './Icon.astro';
+
+interface Props {
+  id: string;
+  title: string;
+  description: string;
+  icon: IconName;
+  open?: boolean;
+}
+
+const { id, title, description, icon, open = false } = Astro.props;
+---
+
+<section
+  data-section={id}
+  data-open={open ? 'true' : 'false'}
+  data-done="false"
+  class="group overflow-hidden rounded-xl border border-line bg-linear-to-b from-panel-hi to-panel transition-colors data-[done=true]:border-ok data-[open=true]:not-data-[done=true]:border-line-open"
+>
+  <h2 class="m-0">
+    <button
+      type="button"
+      data-toggle
+      aria-expanded={open ? 'true' : 'false'}
+      aria-controls={`${id}-body`}
+      class="flex min-h-11 w-full cursor-pointer items-center gap-4 px-4 py-3.5 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand-ring sm:px-5"
+    >
+      <span class="grid size-10 shrink-0 place-items-center rounded-lg bg-chip"><Icon name={icon} strokeWidth={1.6} /></span>
+      <span class="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span class="text-base font-bold">{title}</span>
+        <span class="text-xs text-muted">{description}</span>
+      </span>
+      <span data-badge hidden class="animate-pop inline-flex shrink-0 items-center gap-1.5 rounded-full border border-ok bg-ok-bg px-3 py-1 text-xs font-medium text-ok-fg">
+        <Icon name="check" size={12} strokeWidth={2.4} /><span data-badge-text>Completado</span>
+      </span>
+      <Icon name="chevron-down" size={20} strokeWidth={2} class="shrink-0 transition-transform group-data-[open=true]:rotate-180" />
+    </button>
+  </h2>
+  <div id={`${id}-body`} data-body hidden={!open} class="animate-expand border-t border-line-soft px-4 pt-4 pb-5 sm:px-6">
+    <slot />
+  </div>
+</section>

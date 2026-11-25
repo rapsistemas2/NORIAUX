@@ -1,0 +1,925 @@
+---
+import Layout from '../layouts/Layout.astro';
+import AppShell from '../components/AppShell.astro';
+import OrderHeader from '../components/OrderHeader.astro';
+import OrderActions from '../components/OrderActions.astro';
+import Stepper from '../components/Stepper.astro';
+import Button from '../components/Button.astro';
+import Icon from '../components/Icon.astro';
+import { dispersionesDef as dispersiones, bancos } from '../data/orden';
+
+const card = 'rounded-xl border border-line bg-linear-to-b from-panel-hi to-panel';
+const menuBtn =
+  'flex w-full cursor-pointer items-center gap-2.5 rounded-md px-3 py-2.5 text-left text-[0.8125rem] text-fg hover:bg-chip disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent';
+const iconBtn =
+  'relative grid size-10 shrink-0 cursor-pointer place-items-center rounded-lg border border-line-strong text-fg-2 hover:bg-chip hover:text-fg aria-expanded:border-brand-ring aria-expanded:text-fg';
+const miniSelect =
+  'h-10 w-full cursor-pointer appearance-none truncate rounded-lg border border-line-strong bg-field pr-7 pl-8 text-xs text-fg outline-none hover:border-muted focus:border-brand-ring focus:ring-3 focus:ring-brand-ring/25';
+/** Lista con alto máximo y scroll propio, para que muchas dispersiones no alarguen la página. */
+const scrollList = 'overflow-y-auto overscroll-contain [scrollbar-color:#3a4763_transparent] [scrollbar-width:thin]';
+---
+
+<Layout title="Gestión de orden · Paso 5 · Dispersiones" description="Dispersión de los recursos de la orden a sus beneficiarios, vinculada a una cuenta de origen.">
+  <AppShell>
+    <OrderHeader backHref="/traslados">
+      <OrderActions slot="actions" />
+    </OrderHeader>
+    <Stepper current={5} />
+
+    <main class="*:animate-rise *:nth-2:[animation-delay:70ms] *:nth-3:[animation-delay:140ms] *:nth-4:[animation-delay:210ms] *:nth-5:[animation-delay:280ms] *:nth-6:[animation-delay:350ms] flex flex-1 flex-col gap-4 px-4 pt-4 pb-6 sm:px-6">
+      <!-- Título -->
+      <div class="flex items-center gap-4">
+        <span class="grid size-12 shrink-0 place-items-center rounded-lg bg-chip"><Icon name="club" size={24} strokeWidth={1.6} /></span>
+        <div>
+          <h2 class="m-0 text-xl font-bold">Dispersiones</h2>
+          <p class="m-0 text-[0.8125rem] text-muted">Gestiona la dispersión de los recursos a sus beneficiarios.</p>
+        </div>
+      </div>
+
+      <!-- Indicadores -->
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-3 *:animate-rise *:nth-2:[animation-delay:70ms] *:nth-3:[animation-delay:140ms] *:nth-4:[animation-delay:210ms] *:nth-5:[animation-delay:280ms] *:nth-6:[animation-delay:350ms]">
+        <div class:list={[card, 'flex items-center gap-4 p-4']}>
+          <span class="grid size-12 shrink-0 place-items-center rounded-full bg-chip"><Icon name="waves" size={22} /></span>
+          <div class="min-w-0">
+            <p class="m-0 text-[0.8125rem] text-fg-2">Total a dispersar</p>
+            <p data-kpi-total class="m-0 truncate text-xl font-bold tabular-nums">$0.00 MXN</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-4 rounded-xl border border-ok bg-ok-tint p-4">
+          <span class="grid size-12 shrink-0 place-items-center rounded-full bg-[#1f4a2f] text-white"><Icon name="check" size={22} strokeWidth={2.4} /></span>
+          <div class="min-w-0">
+            <p class="m-0 text-[0.8125rem] text-fg-2">Asignado</p>
+            <p data-kpi-asignado class="m-0 truncate text-xl font-bold text-ok-fg tabular-nums">$0.00 MXN</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-4 rounded-xl border border-warn/50 bg-warn-bg/60 p-4">
+          <span class="grid size-12 shrink-0 place-items-center rounded-full bg-warn-bg text-warn-fg"><Icon name="diamond" size={22} strokeWidth={2} /></span>
+          <div class="min-w-0">
+            <p class="m-0 text-[0.8125rem] text-fg-2">Pendiente</p>
+            <p data-kpi-pendiente class="m-0 truncate text-xl font-bold text-warn-fg tabular-nums">$0.00 MXN</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dos columnas -->
+      <div class="grid grid-cols-1 items-start gap-4 md:grid-cols-2">
+        <!-- Pendientes de origen -->
+        <section class:list={[card, 'flex min-w-0 flex-col gap-3 p-3 sm:p-4']} aria-labelledby="pend-title">
+          <div class="flex flex-wrap items-center gap-3">
+            <span class="grid size-10 shrink-0 place-items-center rounded-lg bg-warn-bg text-warn-fg"><Icon name="list" size={20} strokeWidth={1.8} /></span>
+            <div class="min-w-0 flex-1">
+              <h3 id="pend-title" class="m-0 flex items-center gap-2.5 text-base font-bold">
+                Pendientes de origen <span data-pend-count class="grid h-6 min-w-6 place-items-center rounded-full bg-warn px-1.5 text-xs font-bold text-ink">0</span>
+              </h3>
+              <p class="m-0 text-[0.8125rem] text-muted">Movimientos sin cuenta de origen asignada.</p>
+            </div>
+          </div>
+
+          <!-- Instrucción visible: cómo vincular -->
+          <p data-drag-tip class="m-0 flex items-center gap-2.5 rounded-lg border border-brand/40 bg-brand-tint/60 px-3 py-2 text-[0.8125rem] text-[#c7d6ff]">
+            <span class="grid size-7 shrink-0 place-items-center rounded-md bg-brand/25 text-brand-soft"><Icon name="grip" size={14} /></span>
+            <span class="min-w-0 flex-1">Arrastra cada tarjeta hacia la <strong class="font-semibold text-white">cuenta de origen</strong> para vincularla.</span>
+            <Icon name="arrow-right" size={16} strokeWidth={2} class="hidden shrink-0 text-brand-soft md:block" />
+          </p>
+
+          <p data-pend-empty hidden class="m-0 rounded-lg border border-dashed border-line-strong px-4 py-6 text-center text-[0.8125rem] text-muted">
+            Todas las dispersiones ya tienen cuenta de origen.
+          </p>
+          <div data-pend-list tabindex="-1" aria-label="Dispersiones pendientes de origen" class:list={[scrollList, '-mr-1.5 flex max-h-[min(34rem,65dvh)] flex-col gap-2 pr-1.5']}></div>
+          <p data-pend-more hidden class="m-0 text-center text-xs text-muted">Desplázate dentro de la lista para ver todas.</p>
+        </section>
+
+        <!-- Con cuenta origen -->
+        <section class:list={[card, 'flex min-w-0 flex-col gap-3 p-3 sm:p-4']} aria-labelledby="orig-title">
+          <div class="flex flex-wrap items-center gap-3">
+            <span class="grid size-10 shrink-0 place-items-center rounded-lg bg-ok-bg text-ok-fg"><Icon name="columns" size={20} strokeWidth={1.8} /></span>
+            <div class="min-w-0 flex-1">
+              <h3 id="orig-title" class="m-0 flex items-center gap-2.5 text-base font-bold">
+                Con cuenta origen <span class="grid h-6 min-w-6 place-items-center rounded-full bg-ok px-1.5 text-xs font-bold text-ink">1</span>
+              </h3>
+              <p class="m-0 text-[0.8125rem] text-muted">Dispersiones vinculadas a una cuenta de origen.</p>
+            </div>
+          </div>
+
+          <!-- Cuenta de origen -->
+          <article data-account data-open="true" class="group relative rounded-xl border-2 border-line-strong bg-card transition-colors data-[assigned=true]:border-ok data-[drop=ready]:border-dashed data-[drop=ready]:border-brand-ring data-[drop=over]:border-brand-ring data-[drop=over]:bg-brand-tint">
+            <div data-drop-hint aria-hidden="true" class="pointer-events-none absolute inset-0 z-10 hidden place-items-center rounded-[0.625rem] bg-brand-tint/85 text-sm font-semibold text-brand-soft group-data-[drop=over]:grid">
+              <span class="flex items-center gap-2"><Icon name="link" size={16} strokeWidth={2} />Suelta aquí para vincular</span>
+            </div>
+            <div class="flex items-center gap-3 p-3">
+              <span class="grid size-10 shrink-0 place-items-center rounded-lg bg-ok-bg text-ok-fg"><Icon name="columns" size={20} strokeWidth={1.8} /></span>
+              <div class="min-w-0 flex-1">
+                <h4 data-acc-name class="m-0 truncate text-[0.875rem] font-bold uppercase"></h4>
+                <p data-acc-bank class="m-0 truncate text-xs text-fg-2"></p>
+              </div>
+              <span data-acc-badge class="inline-flex shrink-0 items-center gap-1 rounded-full bg-ok-bg px-2.5 py-1 text-[0.6875rem] text-ok-fg"><Icon name="check" size={11} strokeWidth={3} />Asignada</span>
+              <button type="button" data-acc-toggle aria-expanded="true" aria-controls="acc-body" aria-label="Mostrar u ocultar dispersiones de la cuenta" class="grid size-11 shrink-0 cursor-pointer place-items-center rounded-lg hover:bg-chip">
+                <Icon name="chevron-down" size={18} strokeWidth={2} class="transition-transform group-data-[open=true]:rotate-180" />
+              </button>
+            </div>
+            <dl class="m-0 grid grid-cols-3 gap-2 border-t border-line-soft px-4 py-3">
+              <div><dt class="text-xs text-fg-2">Saldo disponible</dt><dd data-acc-disp class="m-0 text-base font-bold tabular-nums"></dd></div>
+              <div class="text-center"><dt class="text-xs text-fg-2">Monto asignado</dt><dd data-acc-asig class="m-0 text-base font-bold text-ok-fg tabular-nums"></dd></div>
+              <div class="text-right"><dt class="text-xs text-fg-2">Saldo restante</dt><dd data-acc-rest class="m-0 text-base font-bold text-warn-fg tabular-nums"></dd></div>
+            </dl>
+            <div id="acc-body" data-acc-body class="px-2 pb-2">
+              <p data-acc-empty class="m-0 mx-2 mb-2 rounded-lg border border-dashed border-line-strong px-4 py-4 text-center text-[0.8125rem] text-muted">
+                Aún no hay dispersiones vinculadas. Arrastra aquí las pendientes de origen.
+              </p>
+              <div data-linked-list class:list={[scrollList, 'max-h-[min(22rem,45dvh)]']}></div>
+            </div>
+          </article>
+        </section>
+      </div>
+    </main>
+
+    <!-- Plantillas: una por tipo de dispersión -->
+    {
+      dispersiones.map((d) => (
+        <template data-pend-tpl={d.id}>
+          <article
+            title="Arrastra la tarjeta hacia la cuenta de origen para vincularla"
+            class:list={[
+              'shrink-0 rounded-xl border bg-card px-3 py-2.5 transition data-[dragging=true]:opacity-40',
+              d.id === 'retorno' ? 'border-sky/25 hover:border-sky/60' : 'border-violet-line/40 hover:border-violet-line/70',
+            ]}
+          >
+            <!-- Fila 1: arrastre, selección, título, monto y acciones -->
+            <div data-drag-handle class="flex cursor-grab flex-wrap items-center gap-x-2.5 gap-y-2 select-none active:cursor-grabbing">
+              <span data-drag-grip aria-hidden="true" class="-my-2 -ml-1 grid h-11 w-5 shrink-0 touch-none place-items-center text-muted"><Icon name="grip" size={16} /></span>
+              <span class:list={['grid size-9 shrink-0 place-items-center rounded-full', d.id === 'retorno' ? 'bg-sky-bg text-sky-fg' : 'bg-violet-bg text-violet-fg']}>
+                <Icon name={d.icon} size={17} strokeWidth={1.9} />
+              </span>
+              <div class="min-w-36 flex-1">
+                <h4 data-title class="m-0 truncate text-[0.9375rem] font-bold">{d.titulo}</h4>
+                <p class="m-0 flex items-center gap-1.5 truncate text-xs text-muted">
+                  <span class:list={['rounded px-1.5 py-px text-[0.6875rem] font-semibold', d.id === 'retorno' ? 'bg-sky-bg text-sky-fg' : 'bg-violet-bg text-violet-fg']}>
+                    {d.id === 'retorno' ? 'Editable' : 'Fijo'}
+                  </span>
+                  {d.estrategia}
+                </p>
+              </div>
+              <!-- Monto y acciones: en pantallas angostas bajan a su propia línea -->
+              <div class="ml-auto flex items-center gap-2">
+              {d.id === 'retorno' ? (
+                <label class="relative block w-32 shrink-0 cursor-text">
+                  <span class="sr-only" data-amount-label>Monto</span>
+                  <span aria-hidden="true" class="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-[0.875rem] font-bold text-sky-fg">$</span>
+                  <input
+                    type="text"
+                    inputmode="decimal"
+                    data-amount-input
+                    class="h-10 w-full rounded-lg border border-sky/50 bg-sky-bg/50 pr-2.5 pl-6 text-right text-base font-bold text-white tabular-nums outline-none hover:border-sky focus:border-sky focus:ring-3 focus:ring-sky/30"
+                  />
+                </label>
+              ) : (
+                <p class="m-0 flex h-10 shrink-0 items-center gap-1.5 rounded-lg border border-violet-line/50 bg-violet-bg px-3 text-base font-bold text-violet-fg tabular-nums" title="La utilidad no se puede modificar">
+                  <Icon name="lock" size={14} strokeWidth={2.2} />
+                  <span class="sr-only">Monto fijo, no editable:</span>
+                  <span data-amount></span>
+                </p>
+              )}
+              <button type="button" data-comment-toggle aria-expanded="false" class={iconBtn}>
+                <Icon name="message" size={15} />
+                <span data-comment-dot hidden class="absolute -top-1 -right-1 size-2.5 rounded-full bg-brand-soft ring-2 ring-card"></span>
+              </button>
+              {d.id === 'retorno' && (
+                <div class="relative" data-menu>
+                  <button type="button" data-menu-btn aria-haspopup="menu" aria-expanded="false" aria-label="Más opciones" class={iconBtn}>
+                    <Icon name="more" size={16} />
+                  </button>
+                  <div data-menu-list role="menu" hidden class="animate-drop origin-top-right absolute top-full right-0 z-20 mt-1 w-60 rounded-lg border border-line-strong bg-card p-1 shadow-xl shadow-black/50">
+                    <button type="button" role="menuitem" data-add-dest class={menuBtn}><Icon name="user" size={14} />Agregar destinatario nuevo</button>
+                    <button type="button" role="menuitem" data-merge class={menuBtn}><Icon name="trash" size={14} />Eliminar y sumar a otra</button>
+                  </div>
+                </div>
+              )}
+              </div>
+            </div>
+            <p data-amount-error hidden role="alert" class="animate-shake m-0 mt-1 text-right text-xs text-danger-fg"></p>
+
+            <!-- Fila 2: beneficiario y datos bancarios (ícono de persona = beneficiario, ícono de banco = cuenta) -->
+            <div class="mt-2 grid grid-cols-1 gap-2 pl-7 min-[420px]:grid-cols-2 sm:pl-17">
+              {d.id === 'retorno' ? (
+                <>
+                  <label class="relative block min-w-0" title="Beneficiario">
+                    <span class="sr-only" data-benef-label>Beneficiario</span>
+                    <Icon name="user" size={15} strokeWidth={2} class="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-sky-fg" />
+                    <select data-benef-select class={miniSelect} />
+                    <Icon name="chevron-down" size={14} strokeWidth={2} class="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 text-fg-2" />
+                  </label>
+                  <label class="relative block min-w-0" title="Datos bancarios">
+                    <span class="sr-only" data-cuenta-label>Datos bancarios</span>
+                    <Icon name="columns" size={15} strokeWidth={2} class="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-ok-fg" />
+                    <select data-cuenta-select class={miniSelect} />
+                    <Icon name="chevron-down" size={14} strokeWidth={2} class="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 text-fg-2" />
+                  </label>
+                </>
+              ) : (
+                <>
+                  <p class="m-0 flex h-10 min-w-0 items-center gap-2 rounded-lg border border-dashed border-line px-2.5 text-xs text-fg-2" title="Beneficiario">
+                    <Icon name="user" size={15} strokeWidth={2} class="shrink-0 text-sky-fg" /><span class="sr-only">Beneficiario:</span><span data-benef class="truncate"></span>
+                  </p>
+                  <p class="m-0 flex h-10 min-w-0 items-center gap-2 rounded-lg border border-dashed border-line px-2.5 text-xs text-fg-2" title="Datos bancarios">
+                    <Icon name="columns" size={15} strokeWidth={2} class="shrink-0 text-ok-fg" /><span class="sr-only">Datos bancarios:</span><span class="truncate">{d.banco}</span>
+                  </p>
+                </>
+              )}
+            </div>
+
+            <!-- Fila 3: comentario (solo si se abre o ya tiene texto) -->
+            <label data-comment-row hidden class="animate-expand relative mt-2 block pl-7 sm:pl-17">
+              <span class="sr-only" data-comment-label>Comentario</span>
+              <input type="text" data-comment placeholder="Escribe un comentario…" class="h-10 w-full rounded-lg border border-line-strong bg-field px-3 text-[0.8125rem] text-fg outline-none placeholder:text-muted focus:border-brand-ring focus:ring-3 focus:ring-brand-ring/25" />
+            </label>
+          </article>
+        </template>
+      ))
+    }
+    <template data-linked-tpl>
+      <div class="flex items-center gap-3 border-t border-line-soft px-2 py-2 first:border-t-0">
+        <span data-icon class="relative grid size-9 shrink-0 place-items-center rounded-full">
+          <span class="absolute -right-1 -bottom-1 grid size-4 place-items-center rounded-full bg-ok text-ink ring-2 ring-card"><Icon name="check" size={10} strokeWidth={3.4} /></span>
+        </span>
+        <div class="min-w-0 flex-1">
+          <p data-title class="m-0 truncate text-[0.875rem] font-bold"></p>
+          <p data-detail class="m-0 truncate text-xs text-fg-2"></p>
+        </div>
+        <p data-amount class="m-0 text-[0.9375rem] font-bold text-ok-fg tabular-nums"></p>
+        <div class="relative" data-menu>
+          <button type="button" data-menu-btn aria-haspopup="menu" aria-expanded="false" aria-label="Opciones" class="grid size-11 cursor-pointer place-items-center rounded-lg hover:bg-chip">
+            <Icon name="kebab" size={16} />
+          </button>
+          <div data-menu-list role="menu" hidden class="animate-drop origin-top-right absolute top-full right-0 z-20 mt-1 w-44 rounded-lg border border-line-strong bg-card p-1 shadow-xl shadow-black/50">
+            <button type="button" role="menuitem" data-unlink class={menuBtn}><Icon name="unlink" size={14} />Desvincular</button>
+          </div>
+        </div>
+      </div>
+    </template>
+
+    <!-- Modal: nuevo destinatario o nueva cuenta -->
+    <dialog
+      data-dest-modal
+      aria-labelledby="dest-title"
+      class="m-auto w-[min(30rem,calc(100%-2rem))] scale-95 rounded-2xl border border-line-strong bg-linear-to-b from-panel-hi to-panel p-0 text-fg opacity-0 shadow-2xl shadow-black/60 transition-all transition-discrete duration-200 backdrop:bg-black/0 backdrop:transition-all backdrop:transition-discrete backdrop:duration-200 open:scale-100 open:opacity-100 open:backdrop:bg-black/60 starting:open:scale-95 starting:open:opacity-0 starting:open:backdrop:bg-black/0 motion-reduce:transition-none"
+    >
+      <form data-dest-form novalidate class="flex flex-col gap-4 p-5 sm:p-6">
+        <div class="flex items-start gap-3.5">
+          <span class="grid size-11 shrink-0 place-items-center rounded-lg bg-sky-bg text-sky-fg"><Icon name="user" size={22} strokeWidth={2} /></span>
+          <div class="min-w-0 flex-1">
+            <h2 id="dest-title" data-dest-title class="m-0 text-lg font-bold">Nuevo destinatario</h2>
+            <p data-dest-sub class="m-0 text-xs text-muted">Se agregará a la lista y quedará asignado a esta dispersión.</p>
+          </div>
+          <button type="button" data-dest-close aria-label="Cerrar" class="grid size-11 shrink-0 cursor-pointer place-items-center rounded-lg border border-red-500/50 bg-red-500/15 text-red-400 transition hover:bg-red-500/30 hover:text-red-300">
+            <Icon name="x" size={20} strokeWidth={2.4} />
+          </button>
+        </div>
+
+        <div class="flex flex-col gap-3.5 rounded-xl border border-line bg-well p-4">
+          <label data-dest-nombre-row class="flex flex-col gap-1.5 text-[0.8125rem] text-fg-2">
+            <span>Nombre o razón social<span class="text-danger"> *</span></span>
+            <input name="nombre" type="text" autocomplete="off" placeholder="Ej. Comercializadora del Norte S.A. de C.V." class="h-11 w-full rounded-lg border border-line-strong bg-field px-3 text-sm text-fg outline-none placeholder:text-muted focus:border-brand-ring focus:ring-3 focus:ring-brand-ring/25" />
+          </label>
+          <p data-dest-para hidden class="m-0 flex items-center gap-2 text-[0.8125rem] text-fg-2"><Icon name="user" size={14} class="text-muted" />Destinatario: <strong data-dest-para-nombre class="text-fg"></strong></p>
+          <label class="flex flex-col gap-1.5 text-[0.8125rem] text-fg-2">
+            <span>Banco<span class="text-danger"> *</span></span>
+            <span class="relative block">
+              <select name="banco" class="h-11 w-full cursor-pointer appearance-none rounded-lg border border-line-strong bg-field pr-9 pl-3 text-sm text-fg outline-none focus:border-brand-ring focus:ring-3 focus:ring-brand-ring/25">
+                <option value="">Seleccionar banco…</option>
+                {bancos.filter((b) => !b.startsWith('[')).map((b) => <option value={b}>{b}</option>)}
+              </select>
+              <Icon name="chevron-down" size={18} strokeWidth={2} class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2" />
+            </span>
+          </label>
+          <label class="flex flex-col gap-1.5 text-[0.8125rem] text-fg-2">
+            <span class="flex justify-between gap-2">
+              <span>CLABE interbancaria<span class="text-danger"> *</span></span>
+              <span data-clabe-count class="text-muted tabular-nums">0/18</span>
+            </span>
+            <input name="clabe" type="text" inputmode="numeric" autocomplete="off" placeholder="18 dígitos" class="h-11 w-full rounded-lg border border-line-strong bg-field px-3 font-mono text-sm tracking-wider text-fg outline-none placeholder:font-sans placeholder:tracking-normal placeholder:text-muted focus:border-brand-ring focus:ring-3 focus:ring-brand-ring/25" />
+          </label>
+          <p class="m-0 flex items-center gap-2 text-xs text-muted">
+            <Icon name="columns" size={13} />Se mostrará como: <span data-dest-preview class="text-fg-2">—</span>
+          </p>
+        </div>
+
+        <p data-dest-error hidden role="alert" class="animate-shake m-0 text-[0.8125rem] text-danger-fg"></p>
+
+        <div class="flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end">
+          <Button variant="outline" data-dest-cancel>Cancelar</Button>
+          <Button type="submit"><Icon name="check" size={16} strokeWidth={2.4} />Guardar y asignar</Button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- Barra final -->
+    <footer class="mx-4 mb-6 flex flex-col gap-3 rounded-xl border border-line bg-card px-4 py-3 sm:mx-6 sm:flex-row sm:items-center">
+      <p class="m-0 flex flex-1 items-start gap-2.5 text-xs text-fg-2">
+        <span class="mt-px grid size-5 shrink-0 place-items-center rounded-full bg-brand text-white"><Icon name="info" size={13} strokeWidth={2} /></span>
+        Puedes partir el retorno al cliente en varias dispersiones editando su monto: lo que falte se crea solo en una tarjeta nueva hasta cuadrar. La utilidad no se puede modificar.
+      </p>
+      <p data-toast hidden role="status" class="m-0 text-[0.8125rem] text-ok-fg"></p>
+      <p data-hint class="m-0 text-xs text-muted">Vincula todas para enviar.</p>
+      <Button data-continue disabled>Enviar a aprobación</Button>
+    </footer>
+  </AppShell>
+</Layout>
+
+<script>
+  import { q, qa, fillHeader, toast, setReady, setText, salir } from '../lib/ui';
+  import { loadOrden, saveOrden, ordenEjemplo, money, retornoCliente, saldoFinalTraslados, type ParteDispersion } from '../lib/orden';
+  import { beneficiarios as catalogo, dispersionesDef } from '../data/orden';
+
+  const orden = loadOrden() ?? structuredClone(ordenEjemplo);
+  const fmtC = (c: number) => money(c / 100, orden.moneda);
+  const fmtCode = (c: number) => `${fmtC(c)} ${orden.moneda}`;
+  const TITULO = { retorno: 'Retorno al cliente', utilidad: 'Utilidad restante' } as const;
+  const DEF = Object.fromEntries(dispersionesDef.map((d) => [d.id, d]));
+
+  // ---------- Beneficiarios ----------
+  // Catálogo fijo + los que el usuario agrega desde el modal (se guardan en este navegador
+  // y sirven para todas las órdenes). El cliente de la orden siempre aparece primero.
+  type Benef = { nombre: string; cuentas: string[] };
+  const EXTRA_KEY = 'flujo:beneficiarios';
+  const leerExtra = (): Benef[] => {
+    try {
+      return JSON.parse(localStorage.getItem(EXTRA_KEY) ?? '[]');
+    } catch {
+      return [];
+    }
+  };
+  let extra = leerExtra();
+  let beneficiarios: Benef[] = [];
+  function armarBeneficiarios() {
+    const base: Benef[] = catalogo.map((b) => ({ nombre: b.nombre, cuentas: [...b.cuentas] }));
+    if (!base.some((b) => b.nombre === orden.cliente)) base.unshift({ nombre: orden.cliente, cuentas: [DEF.retorno.banco] });
+    base.sort((a, b) => Number(b.nombre === orden.cliente) - Number(a.nombre === orden.cliente));
+    for (const e of extra) {
+      const b = base.find((x) => x.nombre === e.nombre);
+      if (b) b.cuentas.push(...e.cuentas.filter((c) => !b.cuentas.includes(c)));
+      else base.push({ nombre: e.nombre, cuentas: [...e.cuentas] });
+    }
+    beneficiarios = base;
+  }
+  armarBeneficiarios();
+  const cuentasDe = (nombre?: string) => beneficiarios.find((b) => b.nombre === nombre)?.cuentas ?? [];
+
+  // ---------- Montos (en centavos) ----------
+  const TOTAL = Math.round(saldoFinalTraslados(orden) * 100);
+  const RETORNO = Math.round(retornoCliente(orden) * 100);
+  const UTILIDAD = Math.max(0, TOTAL - RETORNO);
+
+  // ---------- Partes ----------
+  let partes: ParteDispersion[] = orden.partesDispersion ?? [];
+  const retornos = () => partes.filter((p) => p.tipo === 'retorno');
+  const suma = (ps: ParteDispersion[]) => ps.reduce((a, p) => a + p.centavos, 0);
+  let seq = Math.max(0, ...partes.map((p) => Number(p.id.slice(1)) || 0)) + 1;
+  const nueva = (tipo: ParteDispersion['tipo'], centavos: number, base?: ParteDispersion): ParteDispersion => ({
+    id: `${tipo[0]}${seq++}`,
+    tipo,
+    centavos,
+    comentario: '',
+    vinculada: false,
+    ...(tipo === 'retorno' ? { beneficiario: base?.beneficiario ?? beneficiarios[0].nombre, cuenta: base?.cuenta ?? beneficiarios[0].cuentas[0] } : {}),
+  });
+
+  // Si cambiaron los montos de pasos anteriores, el retorno vuelve a una sola tarjeta.
+  if (suma(retornos()) !== RETORNO || retornos().length === 0) {
+    const viejo = orden.dispersiones?.retorno;
+    partes = partes.filter((p) => p.tipo !== 'retorno');
+    partes.unshift({ ...nueva('retorno', RETORNO), comentario: viejo?.comentario ?? '', vinculada: viejo?.vinculada ?? false });
+  }
+  // Retornos guardados antes de que existieran beneficiario y cuenta.
+  for (const p of retornos()) {
+    if (!p.beneficiario || !cuentasDe(p.beneficiario).length) p.beneficiario = beneficiarios[0].nombre;
+    if (!p.cuenta || !cuentasDe(p.beneficiario).includes(p.cuenta)) p.cuenta = cuentasDe(p.beneficiario)[0];
+  }
+  // La utilidad siempre es una sola y su monto lo fija el sistema.
+  let utilidad = partes.find((p) => p.tipo === 'utilidad');
+  if (!utilidad) {
+    const viejo = orden.dispersiones?.utilidad;
+    utilidad = { ...nueva('utilidad', UTILIDAD), comentario: viejo?.comentario ?? '', vinculada: viejo?.vinculada ?? false };
+    partes.push(utilidad);
+  }
+  utilidad.centavos = UTILIDAD;
+
+  const benefDe = (p: ParteDispersion) => (p.tipo === 'retorno' ? p.beneficiario! : orden.cliente);
+  const cuentaDe = (p: ParteDispersion) => (p.tipo === 'retorno' ? p.cuenta! : DEF.utilidad.banco);
+
+  /** Orden visual: todas las partes del retorno y al final la utilidad. */
+  const ordenar = () => (partes = [...retornos(), ...partes.filter((p) => p.tipo === 'utilidad')]);
+
+  // ---------- Editar el monto de una parte del retorno ----------
+  const aCentavos = (s: string) => {
+    const n = parseFloat(s.replace(/[^0-9.]/g, ''));
+    return Number.isNaN(n) ? NaN : Math.round(n * 100);
+  };
+
+  /** Devuelve un mensaje de error, o '' si el cambio se aplicó. */
+  function editarMonto(id: string, valor: string): string {
+    const parte = partes.find((p) => p.id === id);
+    if (!parte || parte.tipo !== 'retorno') return '';
+    const c = aCentavos(valor);
+    if (Number.isNaN(c) || c <= 0) return 'Escribe un monto mayor a $0.00.';
+    parte.centavos = c;
+
+    let total = suma(retornos());
+    if (total > RETORNO) {
+      // Toma el excedente de las otras tarjetas del retorno sin vincular, de abajo hacia arriba.
+      let exceso = total - RETORNO;
+      for (const p of [...retornos()].reverse()) {
+        if (p === parte || p.vinculada || exceso === 0) continue;
+        const quita = Math.min(exceso, p.centavos);
+        p.centavos -= quita;
+        exceso -= quita;
+      }
+      partes = partes.filter((p) => p.centavos > 0);
+      if (exceso > 0) {
+        parte.centavos -= exceso;
+        ordenar();
+        return `Solo hay ${fmtC(parte.centavos)} disponibles para esta dispersión.`;
+      }
+    }
+    total = suma(retornos());
+    if (total < RETORNO) {
+      // Lo que falta se crea en una tarjeta nueva, más abajo, con el mismo beneficiario y cuenta.
+      const idx = partes.lastIndexOf(retornos().at(-1)!);
+      partes.splice(idx + 1, 0, nueva('retorno', RETORNO - total, parte));
+    }
+    ordenar();
+    return '';
+  }
+
+  /** Quita una parte del retorno y pasa su monto a otra sin vincular (la de arriba o, si no hay, la de abajo). */
+  function eliminarParte(id: string) {
+    const rs = retornos();
+    const i = rs.findIndex((p) => p.id === id);
+    const destino = [...rs.slice(0, i)].reverse().find((p) => !p.vinculada) ?? rs.slice(i + 1).find((p) => !p.vinculada);
+    if (!destino) return;
+    salir(q(`[data-pend="${id}"]`, pendList), () => {
+      destino.centavos += rs[i].centavos;
+      partes = partes.filter((p) => p.id !== id);
+      render();
+      toast('Monto sumado a otra dispersión del retorno');
+    });
+  }
+
+  // ---------- Cuenta de origen: la de la empresa pagadora (paso 4) ----------
+  const pagadora = orden.traslados?.pagadora;
+  q('[data-acc-name]').textContent = pagadora?.done ? pagadora.empresa : 'Enlaces y Distribuidoras Roca';
+  q('[data-acc-bank]').textContent = `${pagadora?.done ? pagadora.cuenta : 'BANCOOL'} · Cuenta configurada`;
+
+  function setLinked(ids: string[], vinculada: boolean) {
+    for (const p of partes) if (ids.includes(p.id)) p.vinculada = vinculada;
+    render();
+  }
+
+  /** "Retorno al cliente" o "Retorno al cliente · 2 de 3" cuando está partido. */
+  function titulo(p: ParteDispersion) {
+    const rs = retornos();
+    return p.tipo === 'retorno' && rs.length > 1 ? `${TITULO.retorno} · ${rs.indexOf(p) + 1} de ${rs.length}` : TITULO[p.tipo];
+  }
+
+  // ---------- Menús ----------
+  function closeMenus(except?: Element) {
+    for (const m of qa('[data-menu]')) {
+      if (m === except) continue;
+      q('[data-menu-list]', m).hidden = true;
+      q('[data-menu-btn]', m).setAttribute('aria-expanded', 'false');
+    }
+  }
+  function bindMenu(m: HTMLElement) {
+    const btn = q('[data-menu-btn]', m);
+    const list = q('[data-menu-list]', m);
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      closeMenus(m);
+      list.hidden = !list.hidden;
+      btn.setAttribute('aria-expanded', String(!list.hidden));
+      if (!list.hidden) q<HTMLButtonElement>('[role="menuitem"]:not(:disabled)', list)?.focus();
+    });
+    list.addEventListener('click', () => closeMenus());
+  }
+  document.addEventListener('click', () => closeMenus());
+  document.addEventListener('keydown', (e) => e.key === 'Escape' && closeMenus());
+
+  // ---------- Render ----------
+  const pendList = q('[data-pend-list]');
+  const linkedList = q('[data-linked-list]');
+  let errores: Record<string, string> = {};
+  const comentariosAbiertos = new Set<string>();
+  // Ids que ya estaban en cada lista en el dibujo anterior (para animar solo lo nuevo).
+  let prevPend = new Set<string>();
+  let prevLinked = new Set<string>();
+
+  const NUEVO = '__nuevo__';
+  /** Llena una lista y agrega al final la opción para dar de alta uno nuevo. */
+  function opciones(sel: HTMLSelectElement, valores: string[], actual: string, etiquetaNuevo: string) {
+    const sep = new Option('──────────', '');
+    sep.disabled = true;
+    sel.replaceChildren(...valores.map((v) => new Option(v, v, false, v === actual)), sep, new Option(etiquetaNuevo, NUEVO));
+  }
+
+  function tarjetaPendiente(p: ParteDispersion): HTMLElement {
+    const tpl = q<HTMLTemplateElement>(`[data-pend-tpl="${p.tipo}"]`);
+    const el = tpl.content.firstElementChild!.cloneNode(true) as HTMLElement;
+    const t = titulo(p);
+    el.dataset.pend = p.id;
+    q('[data-title]', el).textContent = t;
+    q('[data-title]', el).title = t;
+    el.querySelector('[data-menu-btn]')?.setAttribute('aria-label', `Más opciones de ${t}`);
+
+    // Comentario: botón que muestra el campo; el punto azul indica que ya tiene texto.
+    const toggle = q('[data-comment-toggle]', el);
+    const row = q('[data-comment-row]', el);
+    const comment = q<HTMLInputElement>('[data-comment]', el);
+    const dot = q('[data-comment-dot]', el);
+    comment.value = p.comentario;
+    q('[data-comment-label]', el).textContent = `Comentario para ${t}`;
+    const pintarComentario = () => {
+      const abierto = comentariosAbiertos.has(p.id) || !!p.comentario;
+      row.hidden = !abierto;
+      toggle.setAttribute('aria-expanded', String(abierto));
+      toggle.setAttribute('aria-label', `${abierto ? 'Ocultar' : 'Agregar'} comentario de ${t}`);
+      dot.hidden = !p.comentario;
+    };
+    pintarComentario();
+    toggle.addEventListener('click', () => {
+      if (comentariosAbiertos.has(p.id) || p.comentario) {
+        comentariosAbiertos.delete(p.id);
+        if (!p.comentario) return pintarComentario();
+        // Con texto, el botón solo lleva el foco al campo.
+        return comment.focus();
+      }
+      comentariosAbiertos.add(p.id);
+      pintarComentario();
+      comment.focus();
+    });
+    comment.addEventListener('input', () => {
+      p.comentario = comment.value;
+      dot.hidden = !p.comentario;
+      saveOrden(orden);
+    });
+
+    const err = q('[data-amount-error]', el);
+    err.textContent = errores[p.id] ?? '';
+    err.hidden = !errores[p.id];
+
+    if (p.tipo === 'retorno') {
+      q('[data-amount-label]', el).textContent = `Monto de ${t}`;
+      const input = q<HTMLInputElement>('[data-amount-input]', el);
+      const mostrar = () => (input.value = (p.centavos / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+      mostrar();
+      input.addEventListener('focus', () => input.select());
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') input.blur();
+        if (e.key === 'Escape') {
+          mostrar();
+          input.blur();
+        }
+      });
+      input.addEventListener('change', () => {
+        const antes = retornos().length;
+        const msg = editarMonto(p.id, input.value);
+        errores = msg ? { [p.id]: msg } : {};
+        render();
+        if (!msg && retornos().length > antes) {
+          const ultima = retornos().at(-1)!;
+          q(`[data-pend="${ultima.id}"]`, pendList)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+          toast(`Se creó otra dispersión con el restante de ${fmtC(ultima.centavos)}`);
+        }
+      });
+
+      // Beneficiario y datos bancarios: listas; las cuentas dependen del beneficiario.
+      const benef = q<HTMLSelectElement>('[data-benef-select]', el);
+      const cuenta = q<HTMLSelectElement>('[data-cuenta-select]', el);
+      benef.setAttribute('aria-label', `Beneficiario de ${t}`);
+      cuenta.setAttribute('aria-label', `Datos bancarios de ${t}`);
+      const NUEVO_DEST = '＋ Agregar destinatario nuevo…';
+      const NUEVA_CTA = '＋ Agregar cuenta…';
+      opciones(benef, beneficiarios.map((b) => b.nombre), p.beneficiario!, NUEVO_DEST);
+      opciones(cuenta, cuentasDe(p.beneficiario), p.cuenta!, NUEVA_CTA);
+      benef.title = p.beneficiario!;
+      cuenta.title = p.cuenta!;
+      benef.addEventListener('change', () => {
+        if (benef.value === NUEVO) {
+          benef.value = p.beneficiario!;
+          return abrirModal(p, 'destinatario', benef);
+        }
+        p.beneficiario = benef.value;
+        p.cuenta = cuentasDe(p.beneficiario)[0];
+        opciones(cuenta, cuentasDe(p.beneficiario), p.cuenta, NUEVA_CTA);
+        benef.title = p.beneficiario;
+        cuenta.title = p.cuenta;
+        saveOrden(orden);
+      });
+      cuenta.addEventListener('change', () => {
+        if (cuenta.value === NUEVO) {
+          cuenta.value = p.cuenta!;
+          return abrirModal(p, 'cuenta', cuenta);
+        }
+        p.cuenta = cuenta.value;
+        cuenta.title = p.cuenta;
+        saveOrden(orden);
+      });
+      q('[data-add-dest]', el).addEventListener('click', () => abrirModal(p, 'destinatario', benef));
+
+      const merge = q<HTMLButtonElement>('[data-merge]', el);
+      const otras = retornos().filter((r) => r !== p && !r.vinculada);
+      merge.disabled = otras.length === 0;
+      merge.title = otras.length ? '' : 'No hay otra dispersión del retorno sin vincular';
+      merge.addEventListener('click', () => eliminarParte(p.id));
+    } else {
+      q('[data-amount]', el).textContent = fmtC(p.centavos);
+      q('[data-benef]', el).textContent = orden.cliente;
+    }
+
+    // Solo el retorno tiene menú "…"; la utilidad no tiene acciones extra.
+    const menu = el.querySelector<HTMLElement>('[data-menu]');
+    if (menu) bindMenu(menu);
+    return el;
+  }
+
+  function filaVinculada(p: ParteDispersion): HTMLElement {
+    const el = q<HTMLTemplateElement>('[data-linked-tpl]').content.firstElementChild!.cloneNode(true) as HTMLElement;
+    const t = titulo(p);
+    el.dataset.linked = p.id;
+    const icon = (q<HTMLTemplateElement>(`[data-pend-tpl="${p.tipo}"]`).content.querySelector('.rounded-full svg') as SVGElement | null)?.cloneNode(true);
+    const iconBox = q('[data-icon]', el);
+    if (icon) iconBox.prepend(icon); // conserva la palomita verde de "vinculada"
+    iconBox.classList.add(...(p.tipo === 'retorno' ? ['bg-sky-bg', 'text-sky-fg'] : ['bg-violet-bg', 'text-violet-fg']));
+    q('[data-title]', el).textContent = t;
+    q('[data-detail]', el).textContent = `${benefDe(p)} · ${cuentaDe(p)}`;
+    q('[data-amount]', el).textContent = fmtC(p.centavos);
+    q('[data-menu-btn]', el).setAttribute('aria-label', `Opciones de ${t}`);
+    q('[data-unlink]', el).addEventListener('click', () => salir(el, () => setLinked([p.id], false)));
+    bindMenu(q('[data-menu]', el));
+    return el;
+  }
+
+  function render() {
+    const pendientes = partes.filter((p) => !p.vinculada);
+    const vinculadas = partes.filter((p) => p.vinculada);
+    const asignado = suma(vinculadas);
+
+    // Conserva el foco y el scroll de las listas al redibujar.
+    const foco = (document.activeElement as HTMLElement | null)?.closest<HTMLElement>('[data-pend]')?.dataset.pend;
+    const scrollPend = pendList.scrollTop;
+    const scrollLinked = linkedList.scrollTop;
+
+    // Solo entra con animación lo que no estaba antes en esa lista (no todo en cada redibujo).
+    const cardsPend = pendientes.map(tarjetaPendiente);
+    const filasLinked = vinculadas.map(filaVinculada);
+    let retraso = 0;
+    for (const el of cardsPend) {
+      if (prevPend.has(el.dataset.pend!)) continue;
+      el.classList.add('animate-rise');
+      el.style.animationDelay = `${Math.min(retraso, 300)}ms`;
+      retraso += 60;
+    }
+    for (const el of filasLinked) if (!prevLinked.has(el.dataset.linked!)) el.classList.add('animate-pop');
+    prevPend = new Set(pendientes.map((p) => p.id));
+    prevLinked = new Set(vinculadas.map((p) => p.id));
+
+    pendList.replaceChildren(...cardsPend);
+    linkedList.replaceChildren(...filasLinked);
+    pendList.scrollTop = scrollPend;
+    linkedList.scrollTop = scrollLinked;
+
+    if (foco) q<HTMLInputElement>(`[data-pend="${foco}"] [data-amount-input]`, pendList)?.focus({ preventScroll: true });
+
+    q('[data-pend-count]').textContent = String(pendientes.length);
+    q('[data-pend-empty]').hidden = pendientes.length > 0;
+    q('[data-drag-tip]').hidden = pendientes.length === 0;
+    pendList.hidden = pendientes.length === 0;
+    requestAnimationFrame(() => (q('[data-pend-more]').hidden = pendList.scrollHeight <= pendList.clientHeight + 1));
+    q('[data-acc-empty]').hidden = vinculadas.length > 0;
+    q('[data-account]').dataset.assigned = String(vinculadas.length > 0);
+    q('[data-acc-badge]').hidden = vinculadas.length === 0;
+
+    // setText hace destellar el valor cuando cambia.
+    setText(q('[data-kpi-total]'), fmtCode(TOTAL));
+    setText(q('[data-kpi-asignado]'), fmtCode(asignado));
+    setText(q('[data-kpi-pendiente]'), fmtCode(TOTAL - asignado));
+    setText(q('[data-acc-disp]'), fmtCode(TOTAL));
+    setText(q('[data-acc-asig]'), fmtCode(asignado));
+    setText(q('[data-acc-rest]'), fmtCode(TOTAL - asignado));
+
+    setReady(pendientes.length === 0);
+    orden.partesDispersion = partes;
+    saveOrden(orden);
+  }
+
+
+  // ---------- Modal: nuevo destinatario / nueva cuenta ----------
+  const modal = q<HTMLDialogElement>('[data-dest-modal]');
+  const mForm = q<HTMLFormElement>('[data-dest-form]');
+  const mf = <T extends HTMLInputElement | HTMLSelectElement = HTMLInputElement>(n: string) => mForm.elements.namedItem(n) as T;
+  const mError = q('[data-dest-error]');
+  let destino: { parte: ParteDispersion; modo: 'destinatario' | 'cuenta'; volverA: HTMLElement } | null = null;
+
+  const soloDigitos = (s: string) => s.replace(/\D/g, '');
+  const etiquetaCuenta = (banco: string, clabe: string) => `${banco} · **** ${clabe.slice(-4)}`;
+
+  function previa() {
+    const clabe = soloDigitos(mf('clabe').value);
+    const contador = q('[data-clabe-count]');
+    contador.textContent = clabe.length === 18 ? '18/18 ✓' : `${clabe.length}/18`;
+    contador.classList.toggle('text-ok-fg', clabe.length === 18);
+    contador.classList.toggle('font-semibold', clabe.length === 18);
+    contador.classList.toggle('text-muted', clabe.length !== 18);
+    const banco = mf<HTMLSelectElement>('banco').value;
+    q('[data-dest-preview]').textContent = banco && clabe.length >= 4 ? etiquetaCuenta(banco, clabe) : '—';
+  }
+  mf('clabe').addEventListener('input', () => {
+    const limpio = soloDigitos(mf('clabe').value).slice(0, 18);
+    if (mf('clabe').value !== limpio) mf('clabe').value = limpio;
+    previa();
+  });
+  mf('banco').addEventListener('change', previa);
+  // El error se oculta en cuanto el usuario corrige algún dato.
+  mForm.addEventListener('input', () => (mError.hidden = true));
+
+  function abrirModal(parte: ParteDispersion, modo: 'destinatario' | 'cuenta', volverA: HTMLElement) {
+    destino = { parte, modo, volverA };
+    mForm.reset();
+    mError.hidden = true;
+    const esNuevo = modo === 'destinatario';
+    q('[data-dest-title]').textContent = esNuevo ? 'Nuevo destinatario' : 'Nueva cuenta';
+    q('[data-dest-sub]').textContent = esNuevo
+      ? 'Captura sus datos. Se agregará a la lista y quedará asignado a esta dispersión.'
+      : 'Agrega otra cuenta bancaria para este destinatario y asígnala a esta dispersión.';
+    q('[data-dest-nombre-row]').hidden = !esNuevo;
+    q('[data-dest-para]').hidden = esNuevo;
+    q('[data-dest-para-nombre]').textContent = parte.beneficiario ?? '';
+    previa();
+    closeMenus();
+    modal.showModal();
+    (esNuevo ? mf('nombre') : mf('banco')).focus();
+  }
+
+  function cerrarModal() {
+    modal.close();
+  }
+  modal.addEventListener('close', () => {
+    destino?.volverA.isConnected && destino.volverA.focus();
+    destino = null;
+  });
+  q('[data-dest-close]').addEventListener('click', cerrarModal);
+  q('[data-dest-cancel]').addEventListener('click', cerrarModal);
+  modal.addEventListener('click', (e) => e.target === modal && cerrarModal());
+
+  mForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (!destino) return;
+    const { parte, modo } = destino;
+    const nombre = modo === 'destinatario' ? mf('nombre').value.trim().replace(/\s+/g, ' ') : parte.beneficiario!;
+    const banco = mf<HTMLSelectElement>('banco').value;
+    const clabe = soloDigitos(mf('clabe').value);
+
+    const faltan: string[] = [];
+    if (!nombre) faltan.push('el nombre');
+    if (!banco) faltan.push('el banco');
+    let msg = faltan.length ? `Falta ${faltan.join(' y ')}.` : '';
+    if (!msg && clabe.length !== 18) msg = `La CLABE debe tener 18 dígitos (lleva ${clabe.length}).`;
+    if (!msg && modo === 'destinatario' && beneficiarios.some((b) => b.nombre.toLowerCase() === nombre.toLowerCase()))
+      msg = 'Ese destinatario ya existe. Elígelo en la lista y usa “＋ Agregar cuenta…”.';
+    const etiqueta = etiquetaCuenta(banco, clabe);
+    if (!msg && cuentasDe(nombre).includes(etiqueta)) msg = 'Esa cuenta ya está registrada para este destinatario.';
+    mError.textContent = msg;
+    mError.hidden = !msg;
+    if (msg) return;
+
+    // Guarda el destinatario/cuenta para usarlo también en otras dispersiones y órdenes.
+    const existente = extra.find((x) => x.nombre === nombre);
+    if (existente) existente.cuentas.push(etiqueta);
+    else extra.push({ nombre, cuentas: [etiqueta] });
+    localStorage.setItem(EXTRA_KEY, JSON.stringify(extra));
+    armarBeneficiarios();
+
+    parte.beneficiario = nombre;
+    parte.cuenta = etiqueta;
+    const id = parte.id;
+    cerrarModal();
+    render();
+    q<HTMLSelectElement>(`[data-pend="${id}"] [data-benef-select]`, pendList)?.focus({ preventScroll: true });
+    toast(modo === 'destinatario' ? `Destinatario “${nombre}” agregado` : 'Cuenta agregada');
+  });
+
+  // ---------- Cuenta: mostrar / ocultar ----------
+  const account = q('[data-account]');
+  q('[data-acc-toggle]').addEventListener('click', (e) => {
+    const open = account.dataset.open !== 'true';
+    account.dataset.open = String(open);
+    (e.currentTarget as HTMLElement).setAttribute('aria-expanded', String(open));
+    q('[data-acc-body]').hidden = !open;
+  });
+
+  // ---------- Arrastrar a la cuenta de origen ----------
+  // Con mouse se arrastra desde la fila del título; en pantallas táctiles, desde el ícono de puntos
+  // (así deslizar con el dedo sigue haciendo scroll). Por teclado: marcar casillas + "Vincular seleccionadas".
+  const UMBRAL = 6; // px que hay que mover antes de que empiece el arrastre
+  let drag: {
+    ids: string[];
+    cards: HTMLElement[];
+    ghost: HTMLElement | null;
+    startX: number;
+    startY: number;
+    offX: number;
+    offY: number;
+    pointerId: number;
+  } | null = null;
+
+  const sobreCuenta = (x: number, y: number) => !!document.elementFromPoint(x, y)?.closest('[data-account]');
+
+  function iniciarArrastre(x: number, y: number) {
+    if (!drag) return;
+    const card = drag.cards[0];
+    const r = card.getBoundingClientRect();
+    const ghost = card.cloneNode(true) as HTMLElement;
+    ghost.removeAttribute('data-pend');
+    ghost.setAttribute('aria-hidden', 'true');
+    ghost.className += ' pointer-events-none fixed z-50 m-0 rotate-1 border-brand-ring transition-none shadow-2xl shadow-black/60';
+    const ancho = Math.min(r.width, 360); // copia compacta para que no tape la cuenta ni se salga de la pantalla
+    Object.assign(ghost.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${ancho}px` });
+    if (drag.ids.length > 1) {
+      const badge = document.createElement('span');
+      badge.className = 'absolute -top-3 -right-3 grid size-7 place-items-center rounded-full bg-brand text-xs font-bold text-white';
+      badge.textContent = String(drag.ids.length);
+      ghost.append(badge);
+    }
+    document.body.append(ghost);
+    drag.ghost = ghost;
+    drag.offX = Math.min(x - r.left, ancho - 24);
+    drag.offY = y - r.top;
+    for (const c of drag.cards) c.dataset.dragging = 'true';
+    account.dataset.drop = 'ready';
+    document.body.classList.add('select-none');
+  }
+
+  function terminarArrastre(soltar: boolean, x = 0, y = 0) {
+    if (!drag) return;
+    const { ids: arrastradas, ghost } = drag;
+    const hecho = soltar && ghost && sobreCuenta(x, y);
+    if (ghost && hecho && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      // La copia "vuela" hacia el centro de la cuenta y se desvanece.
+      const g = ghost.getBoundingClientRect();
+      const a = account.getBoundingClientRect();
+      const dx = a.left + a.width / 2 - (g.left + g.width / 2);
+      const dy = a.top + Math.min(a.height / 2, 140) - (g.top + g.height / 2);
+      ghost.style.transition = 'transform 260ms cubic-bezier(.2,.7,.2,1), opacity 260ms ease-in';
+      ghost.style.transform = `translate(${dx}px, ${dy}px) scale(.4)`;
+      ghost.style.opacity = '0';
+      setTimeout(() => ghost.remove(), 270);
+    } else ghost?.remove();
+    for (const c of drag.cards) delete c.dataset.dragging;
+    delete account.dataset.drop;
+    document.body.classList.remove('select-none');
+    drag = null;
+    if (hecho) {
+      setLinked(arrastradas, true);
+      const n = arrastradas.length;
+      toast(n === 1 ? 'Dispersión vinculada a la cuenta de origen' : `${n} dispersiones vinculadas`);
+    }
+  }
+
+  // Delegado en la lista: las tarjetas se vuelven a crear en cada render.
+  pendList.addEventListener('pointerdown', (e) => {
+    const target = e.target as HTMLElement;
+    const handle = target.closest<HTMLElement>('[data-drag-handle]');
+    if (!handle || e.button !== 0 || target.closest('input, button, a, label, select')) return;
+    if (e.pointerType !== 'mouse' && !target.closest('[data-drag-grip]')) return;
+    const card = handle.closest<HTMLElement>('[data-pend]')!;
+    const cards = [card];
+    drag = { ids: cards.map((c) => c.dataset.pend!), cards, ghost: null, startX: e.clientX, startY: e.clientY, offX: 0, offY: 0, pointerId: e.pointerId };
+    handle.setPointerCapture(e.pointerId);
+  });
+  document.addEventListener('pointermove', (e) => {
+    if (!drag || e.pointerId !== drag.pointerId) return;
+    if (!drag.ghost) {
+      if (Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) < UMBRAL) return;
+      iniciarArrastre(e.clientX, e.clientY);
+    }
+    drag.ghost!.style.left = `${e.clientX - drag.offX}px`;
+    drag.ghost!.style.top = `${e.clientY - drag.offY}px`;
+    account.dataset.drop = sobreCuenta(e.clientX, e.clientY) ? 'over' : 'ready';
+    // Desplaza si el puntero se acerca al borde (útil en celular, donde la cuenta queda abajo).
+    // En pantallas grandes lo que hace scroll es el contenido (<main>); en celular, la página.
+    const main = q('main');
+    const zona = main.scrollHeight > main.clientHeight ? main : document.scrollingElement!;
+    const r = zona === main ? main.getBoundingClientRect() : { top: 0, bottom: innerHeight };
+    if (e.clientY > r.bottom - 70) zona.scrollBy(0, 14);
+    else if (e.clientY < r.top + 70) zona.scrollBy(0, -14);
+  });
+  document.addEventListener('pointerup', (e) => drag && e.pointerId === drag.pointerId && terminarArrastre(true, e.clientX, e.clientY));
+  document.addEventListener('pointercancel', () => terminarArrastre(false));
+  document.addEventListener('keydown', (e) => e.key === 'Escape' && terminarArrastre(false));
+
+  q('[data-continue]').addEventListener('click', () => {
+    saveOrden(orden);
+    location.href = '/aprobacion';
+  });
+
+  fillHeader(orden.orden, orden.cliente);
+  render();
+</script>

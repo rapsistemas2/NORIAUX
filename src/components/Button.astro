@@ -1,0 +1,29 @@
+---
+interface Props {
+  variant?: 'primary' | 'outline' | 'ghost' | 'success';
+  type?: 'button' | 'submit';
+  class?: string;
+  [key: string]: unknown;
+}
+
+const { variant = 'primary', type = 'button', class: className, ...rest } = Astro.props;
+
+const variants = {
+  primary: 'bg-brand text-white font-semibold hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-brand',
+  outline: 'border border-muted text-fg font-medium hover:bg-chip',
+  ghost: 'text-fg font-medium hover:bg-chip',
+  success: 'bg-ok-strong text-white font-semibold hover:bg-green-800 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:bg-ok-strong',
+};
+---
+
+<button
+  type={type}
+  class:list={[
+    'inline-flex min-h-11 cursor-pointer items-center justify-center gap-2.5 rounded-lg px-4 text-sm whitespace-nowrap transition active:scale-[0.97] disabled:active:scale-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-ring',
+    variants[variant],
+    className,
+  ]}
+  {...rest}
+>
+  <slot />
+</button>

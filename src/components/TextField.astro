@@ -1,0 +1,34 @@
+---
+import { fieldClass, labelClass } from './field';
+
+interface Props {
+  label: string;
+  name: string;
+  value?: string;
+  type?: astroHTML.JSX.InputHTMLAttributes['type'];
+  inputmode?: 'text' | 'decimal' | 'numeric';
+  required?: boolean;
+  suffix?: string;
+  placeholder?: string;
+  class?: string;
+}
+
+const { label, name, value, type = 'text', inputmode, required = false, suffix, placeholder, class: className } = Astro.props;
+---
+
+<label class:list={[labelClass, className]}>
+  <span>{label}{required && <span class="text-danger"> *</span>}</span>
+  <span class="relative block">
+    <input
+      class:list={[fieldClass, suffix && 'pr-8']}
+      type={type}
+      name={name}
+      id={name}
+      value={value}
+      inputmode={inputmode}
+      placeholder={placeholder}
+      required={required}
+    />
+    {suffix && <span aria-hidden="true" class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-[0.8125rem] text-muted">{suffix}</span>}
+  </span>
+</label>

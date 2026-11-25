@@ -1,0 +1,15 @@
+---
+import Sidebar from './Sidebar.astro';
+---
+
+<!--
+  Desde tablet en adelante la app ocupa exactamente el alto de la pantalla:
+  encabezado, pasos y pie de acciones siempre visibles; solo el contenido (<main>) hace scroll.
+  En celular la página hace scroll normal.
+-->
+<div class="flex min-h-dvh flex-col md:h-dvh md:flex-row md:overflow-hidden">
+  <Sidebar />
+  <div data-app-content class="flex min-w-0 flex-1 flex-col [&>:not(main)]:shrink-0 md:min-h-0 md:[&>main]:min-h-0 md:[&>main]:overflow-y-auto md:[&>main]:overscroll-contain">
+    <slot />
+  </div>
+</div>

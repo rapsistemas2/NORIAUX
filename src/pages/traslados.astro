@@ -1,0 +1,373 @@
+---
+import Layout from '../layouts/Layout.astro';
+import AppShell from '../components/AppShell.astro';
+import OrderHeader from '../components/OrderHeader.astro';
+import OrderActions from '../components/OrderActions.astro';
+import OrderFooter from '../components/OrderFooter.astro';
+import Stepper from '../components/Stepper.astro';
+import TextField from '../components/TextField.astro';
+import SelectField from '../components/SelectField.astro';
+import Button from '../components/Button.astro';
+import Icon, { type IconName } from '../components/Icon.astro';
+import { empresas, cuentasOrigen } from '../data/orden';
+
+/** Nodos del diagrama. Posiciones en px dentro de un lienzo de 750 × 440. */
+const nodos: { id: string; title: string; icon: IconName; pos: string; selectable: boolean }[] = [
+  { id: 'ingreso', title: 'Ingreso', icon: 'waves', pos: 'left-[11.25rem] top-[1.25rem]', selectable: false },
+  { id: 'receptora', title: 'Empresa receptora', icon: 'list', pos: 'left-[11.25rem] top-[8.125rem]', selectable: true },
+  { id: 'intermediaria', title: 'Empresa intermediaria', icon: 'arrows', pos: 'left-[11.25rem] top-[15rem]', selectable: true },
+  { id: 'pagadora', title: 'Empresa pagadora', icon: 'columns', pos: 'left-[11.25rem] top-[21.875rem]', selectable: true },
+  { id: 'dispersiones', title: 'Dispersiones', icon: 'club', pos: 'left-[31.25rem] top-[1.25rem]', selectable: false },
+];
+
+const leyenda = [
+  { status: 'done', label: 'Configurado' },
+  { status: 'edit', label: 'En edición' },
+  { status: 'pending', label: 'Pendiente' },
+  { status: 'optional', label: 'Opcional' },
+];
+
+/** Estilos de la marca de estado (círculo arriba a la derecha y leyenda). */
+const badge =
+  'grid place-items-center rounded-full border-2 bg-ink text-ink group-data-[status=done]:border-ok group-data-[status=done]:bg-s-efectivo group-data-[status=edit]:border-brand-ring group-data-[status=next]:border-s-efectivo group-data-[status=pending]:border-muted group-data-[status=optional]:border-dashed group-data-[status=optional]:border-muted';
+---
+
+<Layout title="Gestión de orden · Paso 4 · Traslados" description="Flujo de traslado de recursos entre las empresas de la orden.">
+  <AppShell>
+    <OrderHeader backHref="/comisiones">
+      <OrderActions slot="actions" />
+    </OrderHeader>
+    <Stepper current={4} />
+
+    <main data-layout class="*:animate-rise *:nth-2:[animation-delay:70ms] *:nth-3:[animation-delay:140ms] *:nth-4:[animation-delay:210ms] *:nth-5:[animation-delay:280ms] *:nth-6:[animation-delay:350ms] grid flex-1 items-start gap-4 px-4 pt-4 pb-6 sm:px-6 md:data-[panel=open]:grid-cols-[minmax(0,1fr)_340px] lg:data-[panel=open]:grid-cols-[minmax(0,1fr)_380px]">
+      <!-- Diagrama -->
+      <section class="min-w-0 overflow-hidden rounded-xl border border-line bg-linear-to-b from-panel-hi to-panel">
+        <div class="flex items-center gap-4 border-b border-line-soft bg-panel-hi px-4 py-3.5 sm:px-5">
+          <span class="grid size-11 shrink-0 place-items-center rounded-lg bg-chip"><Icon name="arrows" size={24} /></span>
+          <div class="flex min-w-0 flex-1 flex-col gap-0.5">
+            <h2 class="m-0 text-lg font-bold">Traslados</h2>
+            <p class="m-0 text-xs text-muted">Configura el flujo de traslado de recursos entre las empresas involucradas.</p>
+          </div>
+        </div>
+
+        <!-- El lienzo mide 750 × 440 y se escala para caber en el espacio disponible -->
+        <div data-fit class="overflow-x-auto bg-[radial-gradient(#ffffff12_1px,transparent_1px)] bg-size-[18px_18px] p-4 sm:p-6">
+          <div data-fit-box class="relative mx-auto h-110 w-187.5">
+          <div data-canvas class="absolute top-0 left-0 h-110 w-187.5 origin-top-left">
+            <!-- Conectores -->
+            <svg class="absolute inset-0 size-full" viewBox="0 0 750 440" fill="none" aria-hidden="true">
+              <defs>
+                <marker id="m-on" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1l4 4-4 4" stroke="#4ade80" stroke-width="2" fill="none" stroke-linecap="round" /></marker>
+                <marker id="m-off" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1l4 4-4 4" stroke="#4a5670" stroke-width="2" fill="none" stroke-linecap="round" /></marker>
+                <marker id="m-blue" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M1 1l4 4-4 4" stroke="#6aa2ff" stroke-width="2" fill="none" stroke-linecap="round" /></marker>
+              </defs>
+              <path data-edge="receptora" d="M305 86 V124" stroke-width="2.5" />
+              <path data-edge="intermediaria" d="M305 196 V234" stroke-width="2.5" />
+              <path data-edge="pagadora" d="M305 306 V344" stroke-width="2.5" />
+              <!-- Hacia Dispersiones: azul en espera; verde y en movimiento cuando todo está listo -->
+              <path data-edge-disp d="M430 383 H605 Q625 383 625 363 V94" stroke="#6aa2ff" stroke-width="2" stroke-dasharray="7 6" marker-end="url(#m-blue)" class="transition-[stroke] duration-500" />
+            </svg>
+
+            <!-- Leyenda -->
+            <ul class="absolute top-5 left-0 m-0 flex w-32 list-none flex-col gap-3 rounded-xl border border-line bg-card/90 px-3.5 py-3.5 text-xs" aria-label="Leyenda de estados">
+              {
+                leyenda.map((l) => (
+                  <li class="group flex items-center gap-2.5" data-status={l.status}>
+                    <span class:list={[badge, 'size-4.5 shrink-0']}>{l.status === 'done' && <Icon name="check" size={11} strokeWidth={3} />}</span>
+                    <span class:list={[l.status === 'edit' ? 'text-brand-soft' : 'text-fg-2']}>{l.label}</span>
+                  </li>
+                ))
+              }
+            </ul>
+
+            <!-- Nodos -->
+            {
+              nodos.map((n) => (
+                <button
+                  type="button"
+                  data-node={n.id}
+                  data-status="pending"
+                  data-selectable={n.selectable ? 'true' : 'false'}
+                  class:list={[
+                    'group absolute flex h-16.5 w-62.5 cursor-pointer items-center gap-3.5 rounded-xl border-2 border-line-strong bg-linear-to-b from-[#1a2438] to-card px-3 text-left transition',
+                    'data-[status=done]:border-ok data-[status=edit]:border-brand-ring data-[status=edit]:from-[#1a2a4a] data-[status=optional]:border-dashed data-[status=next]:border-s-efectivo data-[status=next]:from-[#14321f] data-[status=next]:animate-latido',
+                    'hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-ring data-[selected=true]:ring-3 data-[selected=true]:ring-brand-ring/40',
+                    n.pos,
+                  ]}
+                >
+                  <span class="grid size-11 shrink-0 place-items-center rounded-lg bg-chip group-data-[status=edit]:bg-brand">
+                    <Icon name={n.icon} size={22} />
+                  </span>
+                  <span class="flex min-w-0 flex-col gap-0.5">
+                    <span class="truncate text-sm font-bold">{n.title}</span>
+                    <span data-sub class="truncate text-[0.8125rem] text-fg-2">Por configurar</span>
+                  </span>
+                  <span class:list={[badge, 'absolute -top-3 -right-3 size-6']}>
+                    <Icon name="check" size={13} strokeWidth={3} class="hidden animate-pop group-data-[status=done]:block" />
+                  </span>
+                  <span data-sr class="sr-only"></span>
+                </button>
+              ))
+            }
+          </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Panel de configuración (columna a la derecha) -->
+      <aside data-panel hidden aria-labelledby="panel-title" class="animate-slide-left rounded-xl border border-line bg-linear-to-b from-panel-hi to-panel md:sticky md:top-4">
+        <div class="flex items-start gap-3.5 px-4 pt-4 pb-2 sm:px-5">
+          <span class="grid size-12 shrink-0 place-items-center rounded-lg bg-chip"><Icon name="arrows" size={24} /></span>
+          <div class="min-w-0 flex-1">
+            <h2 id="panel-title" class="m-0 text-base font-bold sm:text-lg">Configurar <span data-panel-name></span></h2>
+            <p class="m-0 text-xs text-muted">Registra la empresa que recibirá el monto trasladado.</p>
+          </div>
+          <button type="button" data-close-panel aria-label="Cerrar" class="grid size-11 shrink-0 cursor-pointer place-items-center rounded-lg border border-red-500/50 bg-red-500/15 text-red-400 transition hover:bg-red-500/30 hover:text-red-300">
+            <Icon name="x" size={20} strokeWidth={2.4} />
+          </button>
+        </div>
+
+        <form data-form="traslado" novalidate class="flex flex-col gap-4 px-4 pt-3 pb-5 sm:px-5">
+          <SelectField label="Empresa" name="empresa" options={empresas} placeholder="Seleccionar empresa…" required />
+          <div class="grid grid-cols-2 gap-3">
+            <TextField label="Monto a trasladar" name="monto" inputmode="decimal" required />
+            <TextField label="Comisión de paso" name="comisionPct" inputmode="decimal" suffix="%" value="0.43" required />
+          </div>
+          <div class="grid grid-cols-2 divide-x divide-line-strong rounded-xl border border-info-line bg-info-bg py-3">
+            <div class="px-4 text-center">
+              <p class="m-0 text-xs text-fg-2">Comisión de paso</p>
+              <p data-calc-comision class="m-0 text-lg font-bold text-[#c4a1ff] tabular-nums">$0.00</p>
+            </div>
+            <div class="px-4 text-center">
+              <p class="m-0 text-xs text-ok-fg">Saldo neto</p>
+              <p data-calc-saldo class="m-0 text-lg font-bold text-ok-fg tabular-nums">$0.00</p>
+            </div>
+          </div>
+          <SelectField label="Cuenta bancaria" name="cuenta" options={cuentasOrigen} placeholder="Seleccionar cuenta…" required />
+          <TextField label="Concepto (opcional)" name="concepto" placeholder="Ej. Traslado de recursos" />
+          <p data-error hidden role="alert" class="animate-shake m-0 text-[0.8125rem] text-danger-fg"></p>
+          <Button type="submit" class="mt-2 min-h-12 w-full text-base">Guardar y continuar</Button>
+          <Button variant="ghost" data-skip hidden class="w-full text-muted">Omitir este paso (opcional)</Button>
+        </form>
+      </aside>
+    </main>
+
+    <OrderFooter nextLabel="Continuar a dispersiones" hint="Configura la empresa receptora y la pagadora para continuar." backHref="/comisiones" />
+  </AppShell>
+</Layout>
+
+<script>
+  import { q, qa, fillHeader, toast, setReady } from '../lib/ui';
+  import { loadOrden, saveOrden, ordenEjemplo, money, toNum, totalDeposito, saldoNeto, type NodoTraslado, type Traslado } from '../lib/orden';
+
+  const NOMBRES: Record<NodoTraslado, string> = {
+    receptora: 'empresa receptora',
+    intermediaria: 'empresa intermediaria',
+    pagadora: 'empresa pagadora',
+  };
+  const ORDEN_NODOS: NodoTraslado[] = ['receptora', 'intermediaria', 'pagadora'];
+  const ESTADO_SR: Record<string, string> = { done: 'configurado', edit: 'en edición', pending: 'pendiente', optional: 'opcional, omitido', next: 'listo, siguiente paso' };
+
+  const orden = loadOrden() ?? structuredClone(ordenEjemplo);
+  const deposito = totalDeposito(orden);
+  const fmt = (n: number) => money(n, orden.moneda);
+  const t = (orden.traslados ??= {});
+
+  // La empresa receptora sale del origen capturado en el paso 1.
+  if (!t.receptora && orden.origenEmpresa) {
+    t.receptora = { empresa: orden.origenEmpresa, monto: deposito, comisionPct: 0, cuenta: orden.origenCuenta, concepto: 'Recepción de recursos', done: true };
+  }
+
+  let selected: NodoTraslado | null = null;
+
+  /** Monto que llega a un nodo: saldo neto del nodo anterior configurado. */
+  function entrada(n: NodoTraslado): number {
+    const prev = ORDEN_NODOS.slice(0, ORDEN_NODOS.indexOf(n)).reverse().find((p) => t[p]?.done && !t[p]?.omitido);
+    return prev ? saldoNeto(t[prev]!) : deposito;
+  }
+
+  const listo = (n: NodoTraslado) => !!t[n]?.done || !!t[n]?.omitido;
+  const siguiente = () => ORDEN_NODOS.find((n) => !listo(n)) ?? null;
+
+  function status(n: NodoTraslado): string {
+    if (t[n]?.omitido) return 'optional';
+    if (t[n]?.done) return 'done';
+    return n === (selected ?? siguiente()) ? 'edit' : 'pending';
+  }
+
+  // ---------- Diagrama ----------
+  function setNode(id: string, st: string, sub: string) {
+    const el = q(`[data-node="${id}"]`);
+    el.dataset.status = st;
+    el.dataset.selected = String(id === selected);
+    q('[data-sub]', el).textContent = sub;
+    q('[data-sr]', el).textContent = `, ${ESTADO_SR[st]}`;
+  }
+
+  function render() {
+    setNode('ingreso', deposito > 0 ? 'done' : 'pending', `${fmt(deposito)} ${orden.moneda}`);
+    for (const n of ORDEN_NODOS) {
+      const tr = t[n];
+      setNode(n, status(n), tr?.omitido ? 'Omitida' : tr?.done ? tr.empresa : 'Por configurar');
+    }
+    // Cuando todo está listo, la línea punteada se pone verde y "fluye" hacia Dispersiones.
+    const todoListo = ORDEN_NODOS.every(listo);
+    setNode('dispersiones', todoListo ? 'next' : 'pending', todoListo ? 'Listo para configurar' : 'Por configurar');
+    const lineaDisp = q('[data-edge-disp]');
+    lineaDisp.setAttribute('stroke', todoListo ? '#4ade80' : '#6aa2ff');
+    lineaDisp.setAttribute('stroke-width', todoListo ? '2.5' : '2');
+    lineaDisp.setAttribute('marker-end', `url(#${todoListo ? 'm-on' : 'm-blue'})`);
+    lineaDisp.classList.toggle('animate-marcha', todoListo);
+
+    // Conector verde si el nodo de arriba ya está listo.
+    const arriba: Record<NodoTraslado, boolean> = {
+      receptora: deposito > 0,
+      intermediaria: listo('receptora'),
+      pagadora: listo('intermediaria'),
+    };
+    for (const n of ORDEN_NODOS) {
+      const edge = q(`[data-edge="${n}"]`);
+      edge.setAttribute('stroke', arriba[n] ? '#4ade80' : '#4a5670');
+      edge.setAttribute('marker-end', `url(#${arriba[n] ? 'm-on' : 'm-off'})`);
+    }
+
+    setReady(ORDEN_NODOS.every(listo));
+    saveOrden(orden);
+  }
+
+  // ---------- Panel ----------
+  const layout = q('[data-layout]');
+  const panel = q('[data-panel]');
+  const form = q<HTMLFormElement>('[data-form="traslado"]');
+  const f = <T extends HTMLInputElement | HTMLSelectElement = HTMLInputElement>(name: string) => form.elements.namedItem(name) as T;
+  const errorEl = q('[data-error]', form);
+
+  const fmtInput = (n: number) => '$ ' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  function calc() {
+    const monto = toNum(f('monto').value);
+    const pct = toNum(f('comisionPct').value);
+    q('[data-calc-comision]').textContent = `${fmt((monto * pct) / 100)} ${orden.moneda}`;
+    q('[data-calc-saldo]').textContent = `${fmt(monto - (monto * pct) / 100)} ${orden.moneda}`;
+  }
+  f('monto').addEventListener('input', calc);
+  f('comisionPct').addEventListener('input', calc);
+  f('monto').addEventListener('blur', () => (f('monto').value = fmtInput(toNum(f('monto').value))));
+
+  function openPanel(n: NodoTraslado) {
+    selected = n;
+    const tr = t[n];
+    q('[data-panel-name]').textContent = NOMBRES[n];
+    f<HTMLSelectElement>('empresa').value = tr?.empresa ?? '';
+    f('monto').value = fmtInput(tr && !tr.omitido ? tr.monto : entrada(n));
+    f('comisionPct').value = (tr && !tr.omitido ? tr.comisionPct : 0.43).toFixed(2);
+    f<HTMLSelectElement>('cuenta').value = tr?.cuenta ?? '';
+    f('concepto').value = tr?.concepto ?? '';
+    errorEl.hidden = true;
+    q('[data-skip]').hidden = n !== 'intermediaria';
+    calc();
+    panel.hidden = false;
+    layout.dataset.panel = 'open';
+    render();
+    if (window.matchMedia('(max-width: 767px)').matches) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    f<HTMLSelectElement>('empresa').focus({ preventScroll: true });
+  }
+
+  function closePanel() {
+    const was = selected;
+    selected = null;
+    panel.hidden = true;
+    layout.dataset.panel = 'closed';
+    render();
+    if (was) q<HTMLButtonElement>(`[data-node="${was}"]`).focus();
+  }
+
+  for (const el of qa<HTMLButtonElement>('[data-node]')) {
+    el.addEventListener('click', () => {
+      const id = el.dataset.node!;
+      if (el.dataset.selectable === 'true') openPanel(id as NodoTraslado);
+      else if (id === 'dispersiones') {
+        // Con todo listo, el nodo de Dispersiones lleva directo al siguiente paso.
+        if (ORDEN_NODOS.every(listo)) {
+          saveOrden(orden);
+          location.href = '/dispersiones';
+        } else toast('Primero configura las empresas; luego sigue Dispersiones.');
+      }
+      else toast('El ingreso viene del paso 2.');
+    });
+  }
+  q('[data-close-panel]').addEventListener('click', closePanel);
+  panel.addEventListener('keydown', (e) => e.key === 'Escape' && closePanel());
+
+  function avanzar() {
+    const next = siguiente();
+    if (next) openPanel(next);
+    else {
+      closePanel();
+      toast('Traslados configurados');
+    }
+  }
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (!selected) return;
+    const monto = toNum(f('monto').value);
+    const faltan: string[] = [];
+    if (!f('empresa').value) faltan.push('la empresa');
+    if (!(monto > 0)) faltan.push('el monto');
+    if (!f('cuenta').value) faltan.push('la cuenta bancaria');
+    errorEl.textContent = faltan.length ? `Falta ${faltan.join(', ')}.` : '';
+    errorEl.hidden = !faltan.length;
+    if (faltan.length) return;
+
+    const tr: Traslado = {
+      empresa: f('empresa').value,
+      monto,
+      comisionPct: toNum(f('comisionPct').value),
+      cuenta: f('cuenta').value,
+      concepto: f('concepto').value.trim(),
+      done: true,
+    };
+    t[selected] = tr;
+    avanzar();
+  });
+
+  q('[data-skip]').addEventListener('click', () => {
+    t.intermediaria = { empresa: '', monto: 0, comisionPct: 0, cuenta: '', concepto: '', done: false, omitido: true };
+    avanzar();
+  });
+
+  // ---------- Pie ----------
+  q('[data-draft]').addEventListener('click', () => {
+    saveOrden(orden);
+    toast('Borrador guardado');
+  });
+  q('[data-continue]').addEventListener('click', () => {
+    saveOrden(orden);
+    location.href = '/dispersiones';
+  });
+
+  // ---------- Escalado del diagrama ----------
+  // El lienzo mide 46.875 × 27.5 rem (750 × 440 px con letra de 16px) y crece con el monitor;
+  // aquí solo se reduce si no cabe a lo ancho.
+  const MIN_SCALE = 0.72; // por debajo de esto el texto ya no se lee: mejor desplazar de lado
+  const fitWrap = q('[data-fit]');
+  const fitBox = q('[data-fit-box]');
+  const canvas = q('[data-canvas]');
+  function fit() {
+    const cs = getComputedStyle(fitWrap);
+    const avail = fitWrap.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    const w = canvas.offsetWidth; // tamaño real sin escalar (en px, según la letra base actual)
+    const h = canvas.offsetHeight;
+    const s = Math.max(MIN_SCALE, Math.min(1, avail / w));
+    canvas.style.transform = `scale(${s})`;
+    fitBox.style.width = `${w * s}px`;
+    fitBox.style.height = `${h * s}px`;
+  }
+  addEventListener('resize', fit); // la letra base cambia con el ancho de la ventana
+  new ResizeObserver(fit).observe(fitWrap);
+  fit();
+
+  fillHeader(orden.orden, orden.cliente);
+  render();
+</script>

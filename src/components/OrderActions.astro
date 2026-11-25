@@ -1,0 +1,11 @@
+---
+import Icon from './Icon.astro';
+
+const btn =
+  'inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-line-strong px-3.5 text-[0.8125rem] font-medium text-fg no-underline transition hover:bg-chip focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-ring';
+---
+
+<a href="/" class={btn}><Icon name="pencil" size={14} strokeWidth={1.8} />Editar</a>
+<button type="button" class={btn}><Icon name="dollar" size={14} strokeWidth={1.8} />Solicitar financiamiento</button>
+<button type="button" class={btn}><Icon name="arrows" size={14} strokeWidth={1.8} />Cambio de grupo</button>
+<button type="button" onclick="window.print()" class={btn}><Icon name="printer" size={14} strokeWidth={1.8} />Imprimir</button>

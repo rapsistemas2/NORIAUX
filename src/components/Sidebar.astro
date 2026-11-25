@@ -1,0 +1,33 @@
+---
+import Icon, { type IconName } from './Icon.astro';
+
+const items: { label: string; icon: IconName; active?: boolean }[] = [
+  { label: 'Inicio', icon: 'home' },
+  { label: 'Órdenes', icon: 'doc', active: true },
+  { label: 'Clientes', icon: 'user' },
+  { label: 'Transferencias', icon: 'arrows' },
+  { label: 'Reportes', icon: 'chart' },
+  { label: 'Base de datos', icon: 'database' },
+  { label: '[SECCIÓN]', icon: 'circle' },
+];
+
+const linkClass = 'grid size-11 shrink-0 place-items-center rounded-[0.625rem] text-muted transition hover:bg-chip hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-ring';
+---
+
+<nav
+  aria-label="Navegación principal"
+  class="flex shrink-0 items-center gap-2 overflow-x-auto [view-transition-name:menu-lateral] border-b border-line-soft bg-rail px-3 py-2 md:sticky md:top-0 md:h-dvh md:w-18 md:flex-col md:gap-2.5 md:overflow-visible md:border-r md:border-b-0 md:px-0 md:pt-5 md:pb-6"
+>
+  <a href="/" aria-label="Inicio de la aplicación" class="grid size-11 shrink-0 place-items-center text-[1.625rem] font-extrabold text-brand-soft no-underline md:mb-4">K</a>
+  {
+    items.map((it) => (
+      <a href="#" aria-label={it.label} aria-current={it.active ? 'page' : undefined} class:list={[linkClass, it.active && 'bg-brand text-white hover:bg-brand hover:text-white']}>
+        <Icon name={it.icon} />
+      </a>
+    ))
+  }
+  <div class="flex-1"></div>
+  <button type="button" aria-label="Perfil de usuario" class="grid size-11 shrink-0 place-items-center rounded-full">
+    <span class="grid size-9 place-items-center rounded-full border border-line-strong bg-chip text-xs font-semibold">PF</span>
+  </button>
+</nav>

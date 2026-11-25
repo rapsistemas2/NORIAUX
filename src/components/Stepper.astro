@@ -1,0 +1,51 @@
+---
+import Icon from './Icon.astro';
+import { pasos } from '../data/orden';
+
+interface Props {
+  /** Paso actual, empezando en 1 */
+  current: number;
+}
+
+const { current } = Astro.props;
+---
+
+<ol aria-label="Pasos de la orden" class="m-0 flex [view-transition-name:pasos] list-none items-center gap-3 overflow-x-auto border-y border-line-soft bg-band px-4 py-2.5 sm:px-6">
+  {
+    pasos.map((p, i) => {
+      const n = i + 1;
+      const active = n === current;
+      const done = n < current;
+      const inner = (
+        <>
+          <span class:list={['grid size-7 place-items-center rounded-full text-sm font-bold text-white', active || done ? 'bg-brand' : 'bg-step']}>
+            {done ? <Icon name="check" size={14} strokeWidth={2.6} /> : n}
+          </span>
+          <span class:list={['text-[0.8125rem] whitespace-nowrap', active ? 'font-semibold text-white' : done ? 'text-fg-2' : 'text-muted']}>
+            {p.label}
+            {done && <span class="sr-only"> (completado)</span>}
+          </span>
+        </>
+      );
+      return (
+        <>
+          {i > 0 && <li aria-hidden="true" class:list={['h-px min-w-4 flex-1 basis-6', n <= current ? 'bg-brand' : 'bg-line-strong']} />}
+          <li aria-current={active ? 'step' : undefined} class:list={['flex shrink-0 py-1.5', active && 'border-b-2 border-brand']}>
+            {done && p.href ? (
+              <a href={p.href} class="flex items-center gap-2.5 rounded-md no-underline hover:opacity-90">{inner}</a>
+            ) : (
+              <span class="flex items-center gap-2.5">{inner}</span>
+            )}
+          </li>
+        </>
+      );
+    })
+  }
+</ol>
+
+<script>
+  // En pantallas angostas, muestra el paso actual dentro de la barra deslizable.
+  const actual = document.querySelector<HTMLElement>('[aria-label="Pasos de la orden"] [aria-current="step"]');
+  const barra = actual?.closest('ol');
+  if (actual && barra) barra.scrollLeft = actual.offsetLeft - (barra.clientWidth - actual.offsetWidth) / 2;
+</script>

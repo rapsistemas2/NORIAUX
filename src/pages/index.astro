@@ -1,0 +1,362 @@
+---
+import Layout from '../layouts/Layout.astro';
+import AppShell from '../components/AppShell.astro';
+import OrderHeader from '../components/OrderHeader.astro';
+import OrderFooter from '../components/OrderFooter.astro';
+import Stepper from '../components/Stepper.astro';
+import SectionCard from '../components/SectionCard.astro';
+import TextField from '../components/TextField.astro';
+import SelectField from '../components/SelectField.astro';
+import OrderSummary from '../components/OrderSummary.astro';
+import Button from '../components/Button.astro';
+import Icon from '../components/Icon.astro';
+import {
+  estrategias,
+  clientes,
+  tiposOperacion,
+  monedas,
+  empresas,
+  cuentasOrigen,
+  basesCalculo,
+} from '../data/orden';
+
+const first = estrategias[0];
+---
+
+<Layout title="Gestión de orden · Paso 1 · Datos, estrategias y origen" description="Registro de una orden: datos generales, origen de los recursos y estrategias de comisión.">
+  <AppShell>
+    <OrderHeader />
+    <Stepper current={1} />
+
+    <main class="*:animate-rise *:nth-2:[animation-delay:70ms] *:nth-3:[animation-delay:140ms] *:nth-4:[animation-delay:210ms] *:nth-5:[animation-delay:280ms] *:nth-6:[animation-delay:350ms] grid flex-1 items-start gap-4 px-4 pt-4 pb-6 sm:px-6 md:grid-cols-[minmax(0,1fr)_260px] lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div class="flex min-w-0 flex-col gap-3">
+        <!-- Datos de la orden -->
+        <SectionCard id="datos" title="Datos de la orden" description="Información general de la operación." icon="list" open>
+          <form data-form="datos" novalidate class="flex flex-col gap-4">
+            <div class="grid grid-cols-1 gap-x-5 gap-y-3.5 sm:grid-cols-2 xl:grid-cols-3">
+              <TextField label="Orden" name="orden" value="20.20.20" required />
+              <SelectField label="Cliente" name="cliente" options={clientes} value="360 CONFORT" required />
+              <SelectField label="Tipo de operación" name="tipo" options={tiposOperacion} value="Comisión" required />
+              <TextField label="Fecha de la orden" name="fecha" type="date" value="2026-11-19" required />
+              <TextField label="Monto de la orden" name="monto" value="$2,300,000.00" inputmode="decimal" required />
+              <SelectField label="Moneda" name="moneda" options={monedas} value="MXN" required />
+            </div>
+            <p data-error hidden role="alert" class="animate-shake m-0 text-[0.8125rem] text-danger-fg">Completa todos los campos obligatorios.</p>
+            <div class="flex flex-wrap justify-end gap-3">
+              <Button variant="ghost" data-cancel>Cancelar</Button>
+              <Button type="submit"><Icon name="save" size={16} strokeWidth={1.8} />Guardar cambios</Button>
+            </div>
+          </form>
+        </SectionCard>
+
+        <!-- Origen -->
+        <SectionCard id="origen" title="Origen" description="Define la empresa y la cuenta bancaria de origen de los recursos." icon="columns">
+          <form data-form="origen" novalidate class="flex flex-col gap-4">
+            <div class="grid grid-cols-1 gap-x-5 gap-y-3.5 sm:grid-cols-2">
+              <SelectField label="Empresa de origen" name="origenEmpresa" options={empresas} placeholder="Selecciona una empresa" required />
+              <SelectField label="Cuenta bancaria" name="origenCuenta" options={cuentasOrigen} placeholder="Selecciona una cuenta" required />
+            </div>
+            <p data-error hidden role="alert" class="animate-shake m-0 text-[0.8125rem] text-danger-fg">Selecciona la empresa y la cuenta de origen.</p>
+            <div class="flex flex-wrap justify-end gap-3">
+              <Button variant="ghost" data-cancel>Cancelar</Button>
+              <Button type="submit"><Icon name="save" size={16} strokeWidth={1.8} />Guardar cambios</Button>
+            </div>
+          </form>
+        </SectionCard>
+
+        <!-- Estrategias -->
+        <SectionCard id="estrategias" title="Estrategias" description="Selecciona y configura las estrategias de comisión." icon="diamond">
+          <div class="flex flex-col gap-4">
+            <!-- Carrusel -->
+            <div class="flex items-center gap-2.5">
+              <button type="button" data-scroll="-1" aria-label="Estrategias anteriores" class="hidden size-11 shrink-0 cursor-pointer place-items-center rounded-full sm:grid">
+                <span class="grid size-8 place-items-center rounded-full border border-line-strong bg-chip"><Icon name="chevron-left" size={16} strokeWidth={2.2} /></span>
+              </button>
+              <div data-carousel role="group" aria-label="Tipos de estrategia" class="flex min-w-0 flex-1 snap-x gap-2 overflow-x-auto scroll-smooth p-0.5 [scrollbar-width:none]">
+                {
+                  estrategias.map((e, i) => (
+                    <button
+                      type="button"
+                      data-strategy={e.id}
+                      data-label={e.label}
+                      aria-pressed={i === 0 ? 'true' : 'false'}
+                      class="flex h-16 w-21 shrink-0 cursor-pointer snap-start flex-col items-center justify-center gap-1.5 rounded-lg border border-line bg-card text-[0.6875rem] font-medium transition hover:border-line-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-ring aria-pressed:border-brand-ring aria-pressed:bg-brand-tint"
+                    >
+                      <span data-icon class:list={['flex', e.color]}><Icon name={e.icon} size={24} /></span>
+                      {e.label}
+                    </button>
+                  ))
+                }
+              </div>
+              <button type="button" data-scroll="1" aria-label="Más estrategias" class="hidden size-11 shrink-0 cursor-pointer place-items-center rounded-full sm:grid">
+                <span class="grid size-8 place-items-center rounded-full border border-line-strong bg-chip"><Icon name="chevron-right" size={16} strokeWidth={2.2} /></span>
+              </button>
+            </div>
+
+            <!-- Configuración -->
+            <form data-form="estrategia" novalidate class="flex flex-col gap-3.5 rounded-[0.625rem] border border-line bg-well p-4 md:flex-row md:flex-wrap md:items-end">
+              <div class="flex min-w-37 items-center gap-3 md:pb-1">
+                <span data-sel-icon class="grid size-9 place-items-center rounded-lg bg-chip text-fg"><Icon name={first.icon} /></span>
+                <span data-sel-label class="text-[0.9375rem] font-semibold">{first.label}</span>
+              </div>
+              <SelectField label="Base de cálculo" name="base" options={basesCalculo} value="Subtotal" required class="md:flex-1 md:basis-32" />
+              <SelectField label="Empresa" name="empresa" options={empresas} value="Merek Constructora" required class="md:flex-1 md:basis-40" />
+              <TextField label="Porcentaje" name="pct" value="1.50" inputmode="decimal" suffix="%" required class="md:flex-1 md:basis-24" />
+              <Button type="submit"><Icon name="plus" size={14} strokeWidth={2.4} /><span data-add-label>Agregar estrategia</span></Button>
+              <p data-error hidden role="alert" class="animate-shake m-0 basis-full text-[0.8125rem] text-danger-fg">Escribe un porcentaje mayor a 0.</p>
+            </form>
+
+            <!-- Agregadas -->
+            <div class="flex flex-col gap-2">
+              <h3 class="m-0 flex items-center gap-2.5 text-sm font-bold">
+                <Icon name="bar" size={20} strokeWidth={1.6} />
+                Estrategias agregadas (<span data-added-count>0</span>)
+              </h3>
+              <p data-empty class="m-0 rounded-lg border border-dashed border-line-strong px-4 py-3.5 text-[0.8125rem] text-muted">
+                Aún no agregas estrategias. Elige un tipo arriba, configúralo y presiona “Agregar estrategia”.
+              </p>
+              <ul data-added class="m-0 flex list-none flex-col gap-1.5 p-0"></ul>
+              <template data-row-tpl>
+                <li class="flex flex-wrap items-center gap-x-3.5 gap-y-1 rounded-lg border border-line bg-card py-1 pr-1 pl-4 sm:flex-nowrap">
+                  <span data-row-icon class="flex w-6 shrink-0"></span>
+                  <span data-row-label class="text-[0.8125rem] font-bold sm:w-30 sm:shrink-0"></span>
+                  <span data-row-meta class="order-last w-full truncate pb-2 text-xs text-muted sm:order-none sm:w-auto sm:flex-1 sm:pb-0"></span>
+                  <span data-row-amount class="ml-auto text-sm font-bold tabular-nums sm:ml-0"></span>
+                  <span class="flex">
+                    <button type="button" data-edit aria-label="Editar estrategia" class="grid size-11 cursor-pointer place-items-center rounded-md text-muted hover:bg-chip hover:text-fg"><Icon name="pencil" size={16} strokeWidth={1.8} /></button>
+                    <button type="button" data-remove aria-label="Eliminar estrategia" class="grid size-11 cursor-pointer place-items-center rounded-md text-muted hover:bg-chip hover:text-fg"><Icon name="trash" size={16} strokeWidth={1.8} /></button>
+                  </span>
+                </li>
+              </template>
+            </div>
+          </div>
+        </SectionCard>
+      </div>
+
+      <OrderSummary />
+    </main>
+
+    <OrderFooter nextLabel="Continuar a ingresos" hint="Completa datos, origen y al menos una estrategia para continuar." />
+  </AppShell>
+</Layout>
+
+<script>
+  import { q, qa, fillHeader, toast, setReady, setText, salir } from '../lib/ui';
+  import { loadOrden, saveOrden, toNum, money, comisionDe, comisionistasEjemplo, type EstrategiaAgregada, type Orden } from '../lib/orden';
+
+  const saved = loadOrden();
+  const state = {
+    datos: false,
+    origen: false,
+    sel: 'transferencia',
+    added: [] as EstrategiaAgregada[],
+    seq: 1,
+  };
+
+  const datosForm = q<HTMLFormElement>('[data-form="datos"]');
+  const origenForm = q<HTMLFormElement>('[data-form="origen"]');
+  const estrForm = q<HTMLFormElement>('[data-form="estrategia"]');
+  const field = <T extends HTMLInputElement | HTMLSelectElement = HTMLInputElement>(form: HTMLFormElement, name: string) => form.elements.namedItem(name) as T;
+
+  // ---------- Acordeones ----------
+  const sections = qa('[data-section]');
+  function setOpen(id: string | null) {
+    for (const s of sections) {
+      const open = s.dataset.section === id;
+      s.dataset.open = String(open);
+      q('[data-toggle]', s).setAttribute('aria-expanded', String(open));
+      q('[data-body]', s).hidden = !open;
+    }
+  }
+  for (const s of sections) {
+    q('[data-toggle]', s).addEventListener('click', () => setOpen(s.dataset.open === 'true' ? null : s.dataset.section!));
+  }
+  for (const b of qa('[data-cancel]')) b.addEventListener('click', () => setOpen(null));
+
+  function markDone(id: string, done: boolean, text = 'Completado') {
+    const s = q(`[data-section="${id}"]`);
+    s.dataset.done = String(done);
+    q('[data-badge]', s).hidden = !done;
+    q('[data-badge-text]', s).textContent = text;
+  }
+
+  // ---------- Datos ----------
+  const montoInput = field(datosForm, 'monto');
+  const monedaSelect = field<HTMLSelectElement>(datosForm, 'moneda');
+  const clienteSelect = field<HTMLSelectElement>(datosForm, 'cliente');
+
+  const fmtMonto = () => {
+    montoInput.value = '$' + toNum(montoInput.value).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  };
+  montoInput.addEventListener('blur', fmtMonto);
+  montoInput.addEventListener('input', render);
+  monedaSelect.addEventListener('change', render);
+  clienteSelect.addEventListener('change', () => (q('[data-client-name]').textContent = clienteSelect.value));
+
+  datosForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const ok = ['orden', 'cliente', 'tipo', 'fecha', 'moneda'].every((n) => field(datosForm, n).value.trim()) && toNum(montoInput.value) > 0;
+    q('[data-error]', datosForm).hidden = ok;
+    if (!ok) return;
+    fmtMonto();
+    state.datos = true;
+    markDone('datos', true);
+    setOpen(state.origen ? 'estrategias' : 'origen');
+    render();
+  });
+
+  // ---------- Origen ----------
+  origenForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const ok = !!field(origenForm, 'origenEmpresa').value && !!field(origenForm, 'origenCuenta').value;
+    q('[data-error]', origenForm).hidden = ok;
+    if (!ok) return;
+    state.origen = true;
+    markDone('origen', true);
+    setOpen('estrategias');
+    render();
+  });
+
+  // ---------- Estrategias ----------
+  const tiles = qa<HTMLButtonElement>('[data-strategy]');
+  const iconOf = (k: string) => q(`[data-strategy="${k}"] [data-icon]`).cloneNode(true) as HTMLElement;
+
+  function selectStrategy(k: string) {
+    state.sel = k;
+    for (const t of tiles) t.setAttribute('aria-pressed', String(t.dataset.strategy === k));
+    const icon = iconOf(k);
+    icon.className = 'flex text-fg';
+    q('[data-sel-icon]').replaceChildren(icon);
+    q('[data-sel-label]').textContent = q(`[data-strategy="${k}"]`).dataset.label!;
+  }
+  for (const t of tiles) t.addEventListener('click', () => selectStrategy(t.dataset.strategy!));
+
+  const carousel = q('[data-carousel]');
+  for (const b of qa('[data-scroll]')) {
+    b.addEventListener('click', () => carousel.scrollBy({ left: Number(b.dataset.scroll) * 240, behavior: 'smooth' }));
+  }
+
+  estrForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const pct = toNum(field(estrForm, 'pct').value);
+    q('[data-error]', estrForm).hidden = pct > 0;
+    if (!(pct > 0)) return;
+    state.added.push({
+      id: state.seq++,
+      k: state.sel,
+      label: q(`[data-strategy="${state.sel}"]`).dataset.label!,
+      base: field(estrForm, 'base').value,
+      empresa: field(estrForm, 'empresa').value,
+      pct,
+    });
+    q('[data-add-label]').textContent = 'Agregar estrategia';
+    render();
+  });
+
+  function editRow(r: EstrategiaAgregada) {
+    state.added = state.added.filter((x) => x.id !== r.id);
+    selectStrategy(r.k);
+    field(estrForm, 'base').value = r.base;
+    field(estrForm, 'empresa').value = r.empresa;
+    field(estrForm, 'pct').value = r.pct.toFixed(2);
+    q('[data-add-label]').textContent = 'Guardar estrategia';
+    field(estrForm, 'pct').focus();
+    render();
+  }
+
+  // ---------- Persistencia ----------
+  function toOrden(): Orden {
+    return {
+      orden: field(datosForm, 'orden').value,
+      cliente: clienteSelect.value,
+      tipo: field(datosForm, 'tipo').value,
+      fecha: field(datosForm, 'fecha').value,
+      monto: montoInput.value,
+      moneda: monedaSelect.value,
+      origenEmpresa: field(origenForm, 'origenEmpresa').value,
+      origenCuenta: field(origenForm, 'origenCuenta').value,
+      datosDone: state.datos,
+      origenDone: state.origen,
+      estrategias: state.added,
+      ingresos: saved?.ingresos ?? [],
+      comisionistas: saved?.comisionistas ?? structuredClone(comisionistasEjemplo),
+    };
+  }
+
+  function restore(o: Orden) {
+    const set = (form: HTMLFormElement, name: string, v: string) => v && (field(form, name).value = v);
+    set(datosForm, 'orden', o.orden);
+    set(datosForm, 'cliente', o.cliente);
+    set(datosForm, 'tipo', o.tipo);
+    set(datosForm, 'fecha', o.fecha);
+    set(datosForm, 'monto', o.monto);
+    set(datosForm, 'moneda', o.moneda);
+    set(origenForm, 'origenEmpresa', o.origenEmpresa);
+    set(origenForm, 'origenCuenta', o.origenCuenta);
+    state.datos = o.datosDone;
+    state.origen = o.origenDone;
+    state.added = o.estrategias ?? [];
+    state.seq = Math.max(0, ...state.added.map((r) => r.id)) + 1;
+    markDone('datos', o.datosDone);
+    markDone('origen', o.origenDone);
+    setOpen(!o.datosDone ? 'datos' : !o.origenDone ? 'origen' : 'estrategias');
+  }
+
+  // ---------- Render ----------
+  const list = q('[data-added]');
+  const tpl = q<HTMLTemplateElement>('[data-row-tpl]');
+
+  let vistas = new Set<number>(); // estrategias ya dibujadas (las nuevas entran con animación)
+
+  function render() {
+    const total = toNum(montoInput.value);
+    const moneda = monedaSelect.value;
+
+    list.replaceChildren(
+      ...state.added.map((r) => {
+        const li = tpl.content.firstElementChild!.cloneNode(true) as HTMLElement;
+        if (!vistas.has(r.id)) li.classList.add('animate-rise'); // solo la estrategia recién agregada entra animada
+        q('[data-row-icon]', li).replaceChildren(iconOf(r.k));
+        q('[data-row-label]', li).textContent = r.label;
+        q('[data-row-meta]', li).textContent = `· ${r.empresa} · ${r.pct.toFixed(2)}% · ${r.base}`;
+        q('[data-row-amount]', li).textContent = money(comisionDe(r, total), moneda);
+        q('[data-edit]', li).addEventListener('click', () => editRow(r));
+        q('[data-remove]', li).addEventListener('click', () =>
+          salir(li, () => {
+            state.added = state.added.filter((x) => x.id !== r.id);
+            render();
+          }),
+        );
+        return li;
+      }),
+    );
+    vistas = new Set(state.added.map((r) => r.id));
+
+    const n = state.added.length;
+    q('[data-added-count]').textContent = String(n);
+    q('[data-empty]').hidden = n > 0;
+    markDone('estrategias', n > 0, `${n} agregada${n === 1 ? '' : 's'}`);
+
+    q('[data-sum-count]').textContent = String(n);
+    q('[data-sum-pcts]').textContent = n ? state.added.map((r) => `${r.pct.toFixed(2)}%`).join(' – ') : '–';
+    setText(q('[data-sum-total]'), money(state.added.reduce((a, r) => a + comisionDe(r, total), 0), moneda));
+    q('[data-sum-currency]').textContent = moneda;
+
+    fillHeader(field(datosForm, 'orden').value, clienteSelect.value, state.datos);
+    setReady(state.datos && state.origen && n > 0);
+    saveOrden(toOrden());
+  }
+
+  // ---------- Acciones ----------
+  q('[data-draft]').addEventListener('click', () => {
+    saveOrden(toOrden());
+    toast('Borrador guardado');
+  });
+  q('[data-continue]').addEventListener('click', () => {
+    saveOrden(toOrden());
+    location.href = '/ingresos';
+  });
+
+  if (saved) restore(saved);
+  render();
+</script>

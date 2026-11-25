@@ -1,0 +1,215 @@
+---
+import Layout from '../layouts/Layout.astro';
+import AppShell from '../components/AppShell.astro';
+import OrderHeader from '../components/OrderHeader.astro';
+import OrderActions from '../components/OrderActions.astro';
+import OrderFooter from '../components/OrderFooter.astro';
+import Stepper from '../components/Stepper.astro';
+import Icon from '../components/Icon.astro';
+import { canalesCobro } from '../data/orden';
+
+const th = 'px-3 py-3 text-left text-xs font-medium whitespace-nowrap text-fg-2';
+const td = 'px-3 py-1.5 whitespace-nowrap';
+const pill = 'inline-block rounded-full border border-brand/60 bg-brand-tint px-2.5 py-0.5 text-xs text-[#c7d6ff]';
+const ok = 'inline-block rounded-full border border-ok bg-ok-bg px-2.5 py-0.5 text-xs text-ok-fg';
+---
+
+<Layout title="Gestión de orden · Paso 3 · Comisiones" description="Comisiones de la orden: empresa y comisionistas, con su canal de cobro.">
+  <AppShell>
+    <OrderHeader backHref="/ingresos">
+      <OrderActions slot="actions" />
+    </OrderHeader>
+    <Stepper current={3} />
+
+    <main class="*:animate-rise *:nth-2:[animation-delay:70ms] *:nth-3:[animation-delay:140ms] *:nth-4:[animation-delay:210ms] *:nth-5:[animation-delay:280ms] *:nth-6:[animation-delay:350ms] grid flex-1 items-start gap-4 px-4 pt-4 pb-6 sm:px-6 md:grid-cols-[minmax(0,1fr)_260px] lg:grid-cols-[minmax(0,1fr)_300px]">
+      <!-- Comisiones de la orden -->
+      <section class="min-w-0 overflow-hidden rounded-xl border border-line bg-linear-to-b from-panel-hi to-panel md:min-h-110">
+        <div class="flex items-center gap-4 border-b border-line-soft bg-panel-hi px-4 py-3.5 sm:px-5">
+          <span class="grid size-10 shrink-0 place-items-center rounded-lg bg-chip"><Icon name="club" strokeWidth={1.6} /></span>
+          <div class="flex min-w-0 flex-1 flex-col gap-0.5">
+            <h2 class="m-0 text-base font-bold">Comisiones de la orden</h2>
+            <p class="m-0 text-xs text-muted">Resumen de comisiones y ajustes aplicados automáticamente.</p>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-4 p-4 sm:p-5">
+          <!-- Indicadores -->
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-3 *:animate-rise *:nth-2:[animation-delay:70ms] *:nth-3:[animation-delay:140ms] *:nth-4:[animation-delay:210ms] *:nth-5:[animation-delay:280ms] *:nth-6:[animation-delay:350ms]">
+            <div class="flex items-center gap-3.5 rounded-xl border border-brand bg-brand-tint p-3">
+              <span class="grid size-11 shrink-0 place-items-center rounded-lg bg-[#1d3a5c] text-s-transferencia"><Icon name="arrows" size={22} /></span>
+              <div class="min-w-0">
+                <p class="m-0 text-xs text-fg-2">Total comisiones</p>
+                <p data-kpi-total class="m-0 truncate text-lg font-bold text-brand-soft sm:text-xl">$0.00 MXN</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-3.5 rounded-xl border border-line bg-card p-3">
+              <span class="grid size-11 shrink-0 place-items-center rounded-lg bg-chip"><Icon name="pawn" size={20} /></span>
+              <div class="min-w-0">
+                <p class="m-0 text-xs text-fg-2">Comisionistas</p>
+                <p data-kpi-count class="m-0 text-lg font-bold sm:text-xl">0</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-3.5 rounded-xl border border-ok bg-ok-tint p-3">
+              <span class="grid size-11 shrink-0 place-items-center rounded-lg bg-[#1f4a2f] text-ok-fg"><Icon name="check" size={20} strokeWidth={2} /></span>
+              <div class="min-w-0">
+                <p class="m-0 text-xs text-fg-2">Comisiones conciliadas</p>
+                <p data-kpi-conciliadas class="m-0 truncate text-lg font-bold text-ok-fg sm:text-xl">$0.00 MXN</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tabla -->
+          <div class="overflow-x-auto rounded-xl border border-line">
+            <table class="w-full min-w-190 border-collapse text-[0.8125rem]">
+              <thead class="bg-chip/60">
+                <tr>
+                  <th scope="col" class={th}>#</th>
+                  <th scope="col" class={th}>Beneficiario</th>
+                  <th scope="col" class={th}>Tipo</th>
+                  <th scope="col" class={th}>Estrategia</th>
+                  <th scope="col" class={th}>Base de cálculo</th>
+                  <th scope="col" class:list={[th, 'text-right']}>%</th>
+                  <th scope="col" class:list={[th, 'text-right']}>Comisión</th>
+                  <th scope="col" class={th}>Canal de cobro</th>
+                  <th scope="col" class={th}>Estado</th>
+                </tr>
+              </thead>
+              <tbody data-comisiones>
+                <!-- Empresa -->
+                <tr class="border-t border-line-soft">
+                  <td class:list={[td, 'text-fg-2']}>1</td>
+                  <td class={td}><span class="flex items-center gap-2 font-bold"><Icon name="rows" size={14} class="text-muted" />Empresa</span></td>
+                  <td class={td}><span class={pill}>Empresa</span></td>
+                  <td class={td}>Factura inicial</td>
+                  <td data-emp-base class={td}></td>
+                  <td class:list={[td, 'text-right']}>
+                    <a href="/" data-emp-pct title="Editar estrategias en el paso 1" class="text-brand-soft underline decoration-brand-soft/60 underline-offset-3 hover:decoration-brand-soft"></a>
+                  </td>
+                  <td data-emp-comision class:list={[td, 'text-right font-bold tabular-nums']}></td>
+                  <td class:list={[td, 'text-muted']}>—</td>
+                  <td class={td}><span class={ok}>Configurado</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <template data-com-tpl>
+            <tr class="border-t border-line-soft">
+              <td data-c="n" class:list={[td, 'text-fg-2']}></td>
+              <td class={td}><span class="flex items-center gap-2 font-bold"><Icon name="pawn" size={14} class="text-muted" /><span data-c="nombre"></span></span></td>
+              <td class={td}><span class={pill}>Comisionista</span></td>
+              <td data-c="estrategia" class={td}></td>
+              <td data-c="base" class={td}></td>
+              <td data-c="pct" class:list={[td, 'text-right tabular-nums']}></td>
+              <td data-c="comision" class:list={[td, 'text-right font-bold tabular-nums']}></td>
+              <td class={td}>
+                <span class="relative block w-40">
+                  <select data-c="canal" aria-label="Canal de cobro" class="h-11 w-full appearance-none rounded-lg border border-muted bg-field pr-8 pl-3 text-[0.8125rem] text-fg outline-none focus:border-brand-ring focus:ring-3 focus:ring-brand-ring/25">
+                    <option value="">Seleccionar…</option>
+                    {canalesCobro.map((c) => <option value={c}>{c}</option>)}
+                  </select>
+                  <Icon name="chevron-down" size={16} strokeWidth={2} class="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2" />
+                </span>
+              </td>
+              <td class={td}><span data-c="estado"></span></td>
+            </tr>
+          </template>
+        </div>
+      </section>
+
+      <!-- Resumen de comisiones -->
+      <aside aria-label="Resumen de comisiones" class="overflow-hidden rounded-xl border border-line bg-linear-to-b from-panel-hi to-panel md:sticky md:top-4">
+        <div class="flex items-center gap-3.5 border-b border-line-soft px-4 py-3">
+          <span class="grid size-9 place-items-center rounded-lg bg-chip"><Icon name="list" size={20} strokeWidth={1.6} /></span>
+          <h2 class="m-0 flex-1 text-[0.9375rem] font-bold">Resumen de comisiones</h2>
+          <span data-sum-currency class="rounded-md border border-line-strong bg-chip px-2 py-0.5 text-[0.6875rem] font-semibold text-fg-2">MXN</span>
+        </div>
+        <dl class="m-0 flex flex-col gap-3 px-4 pt-3.5 pb-4 text-[0.8125rem]">
+          <div class="flex justify-between gap-3"><dt class="text-fg-2">Comisión empresa (<span data-sum-pct></span>)</dt><dd data-sum-empresa class="m-0 tabular-nums">$0.00</dd></div>
+          <div class="flex justify-between gap-3 border-b border-line-soft pb-4"><dt class="text-fg-2">Comisión comisionistas</dt><dd data-sum-comisionistas class="m-0 tabular-nums">$0.00</dd></div>
+          <div class="flex items-baseline justify-between gap-3 pt-1"><dt class="text-[0.9375rem] font-bold">Total comisiones</dt><dd data-sum-total class="m-0 text-xl font-bold text-brand-soft tabular-nums">$0.00</dd></div>
+        </dl>
+      </aside>
+    </main>
+
+    <OrderFooter nextLabel="Continuar a traslados" hint="Elige el canal de cobro de cada comisionista para continuar." backHref="/ingresos" />
+  </AppShell>
+</Layout>
+
+<script>
+  import { q, fillHeader, toast, setReady, setText } from '../lib/ui';
+  import { loadOrden, saveOrden, ordenEjemplo, money, comisionTotal, comisionComisionistas, comisionDe, pctEmpresa, totalDeposito } from '../lib/orden';
+
+  const OK = 'inline-block rounded-full border border-ok bg-ok-bg px-2.5 py-0.5 text-xs text-ok-fg';
+  const PENDING = 'inline-block rounded-full border border-amber-500/60 bg-amber-500/10 px-2.5 py-0.5 text-xs text-amber-300';
+
+  const orden = loadOrden() ?? structuredClone(ordenEjemplo);
+  const fmt = (n: number) => money(n, orden.moneda);
+  const tbody = q('[data-comisiones]');
+  const empresaRow = tbody.firstElementChild!;
+  const tpl = q<HTMLTemplateElement>('[data-com-tpl]');
+
+  function render() {
+    const deposito = totalDeposito(orden);
+    const empresa = comisionTotal(orden, deposito);
+    const comisionistas = comisionComisionistas(orden, deposito);
+    const total = empresa + comisionistas;
+    const pct = pctEmpresa(orden);
+    const bases = [...new Set(orden.estrategias.map((e) => e.base))];
+
+    // Fila de la empresa
+    q('[data-emp-base]').textContent = bases.join(' / ') || '—';
+    q('[data-emp-pct]').textContent = `${pct.toFixed(2)}%`;
+    q('[data-emp-comision]').textContent = fmt(empresa);
+
+    // Filas de comisionistas
+    tbody.replaceChildren(
+      empresaRow,
+      ...orden.comisionistas.map((c, i) => {
+        const tr = tpl.content.firstElementChild!.cloneNode(true) as HTMLElement;
+        const cell = (k: string) => q(`[data-c="${k}"]`, tr);
+        cell('n').textContent = String(i + 2);
+        cell('nombre').textContent = c.nombre;
+        cell('estrategia').textContent = c.estrategia;
+        cell('base').textContent = c.base;
+        cell('pct').textContent = `${c.pct.toFixed(2)}%`;
+        cell('comision').textContent = fmt(comisionDe(c, deposito));
+        const canal = cell('canal') as HTMLSelectElement;
+        canal.value = c.canal;
+        canal.setAttribute('aria-label', `Canal de cobro de ${c.nombre}`);
+        canal.addEventListener('change', () => {
+          c.canal = canal.value;
+          render();
+        });
+        const estado = cell('estado');
+        estado.className = c.canal ? OK : PENDING;
+        estado.textContent = c.canal ? 'Configurado' : 'Pendiente';
+        return tr;
+      }),
+    );
+
+    setText(q('[data-kpi-total]'), `${fmt(total)} ${orden.moneda}`);
+    q('[data-kpi-count]').textContent = String(orden.comisionistas.length);
+    setText(q('[data-kpi-conciliadas]'), `${fmt(total)} ${orden.moneda}`);
+
+    q('[data-sum-currency]').textContent = orden.moneda;
+    q('[data-sum-pct]').textContent = `${pct.toFixed(2)}%`;
+    setText(q('[data-sum-empresa]'), fmt(empresa));
+    setText(q('[data-sum-comisionistas]'), fmt(comisionistas));
+    setText(q('[data-sum-total]'), fmt(total));
+
+    setReady(orden.comisionistas.every((c) => c.canal));
+    saveOrden(orden);
+  }
+
+  q('[data-draft]').addEventListener('click', () => {
+    saveOrden(orden);
+    toast('Borrador guardado');
+  });
+  q('[data-continue]').addEventListener('click', () => {
+    saveOrden(orden);
+    location.href = '/traslados';
+  });
+
+  fillHeader(orden.orden, orden.cliente);
+  render();
+</script>

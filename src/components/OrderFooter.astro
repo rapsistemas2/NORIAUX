@@ -1,0 +1,31 @@
+---
+import Button from './Button.astro';
+import Icon from './Icon.astro';
+
+interface Props {
+  nextLabel: string;
+  /** Texto que se muestra mientras "continuar" está deshabilitado */
+  hint: string;
+  /** Página anterior; sin ella, "Cancelar" no navega */
+  backHref?: string;
+}
+
+const { nextLabel, hint, backHref } = Astro.props;
+const outline =
+  'inline-flex min-h-11 items-center justify-center gap-2.5 rounded-lg border border-muted px-4 text-sm font-medium text-fg no-underline transition hover:bg-chip focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-ring';
+---
+
+<footer class="mx-4 flex flex-col gap-3 border-t border-line-soft pt-4 pb-6 sm:mx-6 sm:flex-row sm:flex-wrap sm:items-center">
+  {
+    backHref ? (
+      <a href={backHref} class={outline}><Icon name="arrow-left" size={16} strokeWidth={2} />Atrás</a>
+    ) : (
+      <Button variant="outline"><Icon name="arrow-left" size={16} strokeWidth={2} />Cancelar</Button>
+    )
+  }
+  <div class="hidden flex-1 sm:block"></div>
+  <p data-toast hidden role="status" class="m-0 text-[0.8125rem] text-ok-fg"></p>
+  <p data-hint class="m-0 text-xs text-muted">{hint}</p>
+  <Button variant="outline" data-draft><Icon name="save" size={16} strokeWidth={1.8} />Guardar borrador</Button>
+  <Button data-continue disabled class="gap-4.5">{nextLabel}<Icon name="arrow-right" size={18} strokeWidth={2} /></Button>
+</footer>

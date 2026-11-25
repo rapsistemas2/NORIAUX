@@ -1,0 +1,193 @@
+---
+import Layout from '../layouts/Layout.astro';
+import AppShell from '../components/AppShell.astro';
+import OrderHeader from '../components/OrderHeader.astro';
+import OrderActions from '../components/OrderActions.astro';
+import Stepper from '../components/Stepper.astro';
+import Button from '../components/Button.astro';
+import Icon, { type IconName } from '../components/Icon.astro';
+
+/** Movimientos a revisar. Textos y montos se llenan en el navegador. */
+const movimientos: { id: string; icon: IconName; tag: string; tagClass: string; href: string; paso: string }[] = [
+  { id: 'resumen', icon: 'list', tag: 'MXN', tagClass: 'bg-brand-tint text-[#c7d6ff] border-brand/60', href: '/ingresos', paso: 'Ingresos' },
+  { id: 'traslado', icon: 'arrows', tag: 'Traslado', tagClass: 'bg-[#3b2a63] text-[#d6c4ff] border-[#7c5cc4]', href: '/traslados', paso: 'Traslados' },
+  { id: 'comision', icon: 'percent', tag: 'Comisión', tagClass: 'bg-ok-bg text-ok-fg border-ok', href: '/comisiones', paso: 'Comisiones' },
+  { id: 'retorno', icon: 'pawn', tag: 'Retorno', tagClass: 'bg-ok-bg text-ok-fg border-ok', href: '/dispersiones', paso: 'Dispersiones' },
+];
+
+const outline =
+  'inline-flex min-h-12 items-center justify-center gap-2.5 rounded-lg border border-muted px-6 text-[0.9375rem] font-medium text-fg no-underline transition hover:bg-chip focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-ring';
+---
+
+<Layout title="Gestión de orden · Paso 6 · Aprobación" description="Revisión y aprobación final de los movimientos de la orden.">
+  <AppShell>
+    <OrderHeader backHref="/dispersiones">
+      <OrderActions slot="actions" />
+    </OrderHeader>
+    <Stepper current={6} />
+
+    <main class="*:animate-rise *:nth-2:[animation-delay:70ms] *:nth-3:[animation-delay:140ms] *:nth-4:[animation-delay:210ms] *:nth-5:[animation-delay:280ms] *:nth-6:[animation-delay:350ms] flex-1 px-4 pt-4 pb-6 sm:px-6">
+      <section class="rounded-xl border border-line bg-linear-to-b from-panel-hi to-panel p-4 sm:p-6" aria-labelledby="rev-title">
+        <!-- Encabezado -->
+        <div class="flex items-center gap-4 border-b border-line-soft pb-4 sm:gap-5">
+          <span class="grid size-14 shrink-0 place-items-center rounded-xl bg-[#3a4559] text-fg"><Icon name="check-square" size={30} strokeWidth={2} /></span>
+          <div class="min-w-0">
+            <h2 id="rev-title" class="m-0 text-xl font-bold sm:text-2xl">Revisión y aprobación</h2>
+            <p data-subtitle class="m-0 text-[0.8125rem] text-muted">Revisa y confirma cada movimiento antes de enviar la orden a aprobación.</p>
+          </div>
+        </div>
+
+        <!-- Aprobada -->
+        <div data-approved hidden role="status" class="animate-pop mt-4 flex items-center gap-3 rounded-xl border border-ok bg-ok-tint px-4 py-3">
+          <span class="grid size-9 shrink-0 place-items-center rounded-full bg-ok-strong text-white"><Icon name="check" size={18} strokeWidth={2.6} /></span>
+          <p class="m-0 text-sm"><strong class="font-bold">Orden aprobada.</strong> <span data-approved-text class="text-fg-2"></span></p>
+        </div>
+
+        <!-- Movimientos -->
+        <ul class="m-0 mt-4 flex list-none flex-col gap-2.5 p-0 *:animate-rise *:nth-2:[animation-delay:70ms] *:nth-3:[animation-delay:140ms] *:nth-4:[animation-delay:210ms] *:nth-5:[animation-delay:280ms] *:nth-6:[animation-delay:350ms]">
+          {
+            movimientos.map((m) => (
+              <li data-item={m.id} class="group flex items-center gap-3 rounded-xl border border-line bg-card pr-1 pl-3 transition has-checked:border-ok/70 has-checked:bg-ok-tint/60 sm:gap-4 sm:pl-4">
+                <label class="flex min-w-0 flex-1 cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 py-2.5 sm:flex-nowrap sm:gap-4">
+                  <input type="checkbox" data-check class="size-5 shrink-0 cursor-pointer accent-ok" />
+                  <span class="hidden size-11 shrink-0 place-items-center rounded-lg bg-chip sm:grid"><Icon name={m.icon} size={22} /></span>
+                  <span class="flex min-w-0 flex-1 flex-col gap-1">
+                    <span class="flex flex-wrap items-center gap-x-4 gap-y-1">
+                      <span data-title class="text-[0.9375rem] font-bold decoration-2 group-has-checked:text-ok-fg group-has-checked:line-through"></span>
+                      <span class:list={['rounded-full border px-2.5 py-0.5 text-xs font-semibold', m.tagClass]}>{m.tag}</span>
+                    </span>
+                    <span data-sub class="truncate text-xs text-fg-2"></span>
+                  </span>
+                  <span data-amount class="w-full shrink-0 pl-8 text-[0.9375rem] sm:w-auto sm:pl-0 font-bold tabular-nums group-has-checked:text-ok-fg"></span>
+                </label>
+                <a href={m.href} aria-label={`Ver en el paso ${m.paso}`} title={`Ver en ${m.paso}`} class="grid size-11 shrink-0 place-items-center rounded-lg text-fg-2 hover:bg-chip hover:text-fg">
+                  <Icon name="chevron-right" size={18} strokeWidth={2} />
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+
+        <!-- Pie -->
+        <div class="mt-6 flex flex-col gap-4 border-t border-line-soft pt-5 md:flex-row md:items-center">
+          <div class="flex flex-1 flex-col gap-2 md:max-w-sm">
+            <p data-progress-text class="m-0 text-sm text-fg-2">0 de 4 movimientos confirmados</p>
+            <div class="h-2 overflow-hidden rounded-full bg-chip" role="progressbar" aria-label="Movimientos revisados" aria-valuemin="0" aria-valuemax="4" aria-valuenow="0" data-progress>
+              <div data-progress-bar class="h-full w-0 rounded-full bg-ok transition-all duration-300"></div>
+            </div>
+          </div>
+          <div class="hidden flex-1 md:block"></div>
+          <a href="/dispersiones" class={outline}>Cancelar</a>
+          <Button data-confirm-all class="min-h-12 px-8 text-[0.9375rem]"><Icon name="check" size={16} strokeWidth={2.4} />Confirmar todos los movimientos</Button>
+          <Button variant="success" data-approve hidden class="min-h-12 px-14 text-base">Aprobar orden</Button>
+        </div>
+      </section>
+    </main>
+  </AppShell>
+</Layout>
+
+<script>
+  import { q, qa, fillHeader } from '../lib/ui';
+  import { loadOrden, saveOrden, ordenEjemplo, money, totalDeposito, comisionTotal, comisionComisionistas, retornoCliente, saldoFinalTraslados, fechaCorta } from '../lib/orden';
+  import { dispersionesDef } from '../data/orden';
+
+  const orden = loadOrden() ?? structuredClone(ordenEjemplo);
+  const ap = (orden.aprobacion ??= { revisados: [], aprobada: false });
+  const fmt = (n: number) => money(n, orden.moneda);
+  const fmtCode = (n: number) => `${fmt(n)} ${orden.moneda}`;
+
+  // ---------- Contenido de cada movimiento ----------
+  const dep = totalDeposito(orden);
+  const comEmpresa = comisionTotal(orden, dep);
+  const comisiones = comEmpresa + comisionComisionistas(orden, dep);
+  const retorno = retornoCliente(orden);
+  const partesRetorno = (orden.partesDispersion ?? []).filter((p) => p.tipo === 'retorno');
+  const t = orden.traslados ?? {};
+  const pagadora = t.pagadora?.done ? t.pagadora : null;
+  const origen = t.receptora?.done ? t.receptora.empresa : 'Origen';
+
+  const contenido: Record<string, { title: string; sub: string; amount: string }> = {
+    resumen: {
+      title: `Resumen financiero ${orden.moneda}`,
+      sub: `Depósito: ${fmt(dep)} — Comisiones: ${fmt(comisiones)} — Retorno cliente: ${fmt(retorno)}`,
+      amount: '',
+    },
+    traslado: pagadora
+      ? {
+          title: `Traslado → ${pagadora.empresa}`,
+          sub: `${origen} → ${pagadora.empresa} | ${pagadora.cuenta} | Neto: ${fmt(saldoFinalTraslados(orden))}`,
+          amount: fmtCode(saldoFinalTraslados(orden)),
+        }
+      : { title: 'Traslado → (empresa pagadora sin configurar)', sub: 'Configura la empresa pagadora en el paso 4.', amount: fmtCode(saldoFinalTraslados(orden)) },
+    comision: { title: 'Comisión empresa', sub: `Cargo por grupo empresarial — ${orden.moneda}`, amount: fmtCode(comEmpresa) },
+    retorno: {
+      title: 'Retorno al cliente',
+      sub:
+        partesRetorno.length > 1
+          ? `En ${partesRetorno.length} dispersiones: ${partesRetorno.map((p) => `${fmt(p.centavos / 100)} → ${p.beneficiario ?? orden.cliente} (${p.cuenta ?? dispersionesDef[0].banco})`).join(' · ')}`
+          : `Cuenta destino: ${partesRetorno[0]?.beneficiario ?? orden.cliente} · ${partesRetorno[0]?.cuenta ?? dispersionesDef[0].banco}`,
+      amount: fmtCode(retorno),
+    },
+  };
+
+  const items = qa('[data-item]');
+  const ids = items.map((li) => li.dataset.item!);
+  const box = (id: string) => q<HTMLInputElement>(`[data-item="${id}"] [data-check]`);
+
+  for (const li of items) {
+    const c = contenido[li.dataset.item!];
+    q('[data-title]', li).textContent = c.title;
+    q('[data-sub]', li).textContent = c.sub;
+    q('[data-sub]', li).title = c.sub;
+    q('[data-amount]', li).textContent = c.amount;
+    q('[data-amount]', li).hidden = !c.amount;
+  }
+
+  // ---------- Estado ----------
+  function render() {
+    const n = ids.filter((id) => box(id).checked).length;
+    const total = ids.length;
+    const full = n === total;
+    ap.revisados = ids.filter((id) => box(id).checked);
+
+    q('[data-progress-text]').textContent = `${n} de ${total} movimientos ${full ? 'aprobados' : 'confirmados'}`;
+    q('[data-progress-bar]').style.width = `${(n / total) * 100}%`;
+    q('[data-progress]').setAttribute('aria-valuenow', String(n));
+    q('[data-subtitle]').textContent = full
+      ? 'Revisa y confirma cada movimiento antes de aprobar la orden.'
+      : 'Revisa y confirma cada movimiento antes de enviar la orden a aprobación.';
+
+    q('[data-confirm-all]').hidden = full;
+    q('[data-approve]').hidden = !full;
+
+    // Orden ya aprobada: se bloquea la revisión.
+    q('[data-approved]').hidden = !ap.aprobada;
+    if (ap.aprobada) {
+      q('[data-approved-text]').textContent = `Orden ${orden.orden} aprobada el ${fechaCorta(ap.fecha ?? '')}.`;
+      for (const c of ids.map(box)) c.disabled = true;
+      const btn = q<HTMLButtonElement>('[data-approve]');
+      btn.disabled = true;
+      btn.textContent = 'Orden aprobada';
+    }
+    saveOrden(orden);
+  }
+
+  for (const id of ids) {
+    box(id).checked = ap.revisados.includes(id);
+    box(id).addEventListener('change', render);
+  }
+  q('[data-confirm-all]').addEventListener('click', () => {
+    for (const id of ids) box(id).checked = true;
+    render();
+    q<HTMLButtonElement>('[data-approve]').focus();
+  });
+  q('[data-approve]').addEventListener('click', () => {
+    if (!confirm(`¿Aprobar la orden ${orden.orden}? Después ya no se podrá modificar la revisión.`)) return;
+    ap.aprobada = true;
+    ap.fecha = new Date().toISOString().slice(0, 10);
+    render();
+  });
+
+  fillHeader(orden.orden, orden.cliente);
+  render();
+</script>

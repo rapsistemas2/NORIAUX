@@ -1,0 +1,29 @@
+---
+import '@fontsource-variable/inter';
+import '../styles/global.css';
+
+interface Props {
+  title: string;
+  description: string;
+}
+
+const { title, description } = Astro.props;
+---
+
+<!doctype html>
+<!-- La letra base crece con el monitor: 16px hasta ~1440px de ancho, 18px en Full HD, 20px en 2K o más.
+     Como casi todo está en rem, textos, íconos, botones y espacios crecen en proporción. -->
+<html lang="es" class="[font-size:clamp(1rem,0.357vw+0.679rem,1.25rem)]">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={description} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" href="/favicon.ico" />
+    <meta name="theme-color" content="#0a1120" />
+    <title>{title}</title>
+  </head>
+  <body class="m-0 min-h-dvh bg-ink font-sans text-fg antialiased scheme-dark has-[dialog[open]]:overflow-hidden">
+    <slot />
+  </body>
+</html>
