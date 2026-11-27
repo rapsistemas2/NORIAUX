@@ -127,7 +127,7 @@ export function pasosConfigurados(slug: string, variante?: string): PasoMostrado
   }
   if (!pasos) return null;
 
-  const conf = leer<Record<string, { orden?: number[]; quitados?: number[]; elegidas?: Record<string, string[]> }>>(CLAVE_FLUJOS, {})[id];
+  const conf = leer<Record<string, { orden?: number[]; quitados?: number[]; elegidas?: Record<string, string[]>; fijas?: Record<string, string> }>>(CLAVE_FLUJOS, {})[id];
   const todos = lugares ?? pasos.map((_, i) => i);
   const columna = todos.filter((i) => !pasos[i].destino);
   const destino = todos.find((i) => pasos[i].destino) ?? -1;
@@ -140,6 +140,8 @@ export function pasosConfigurados(slug: string, variante?: string): PasoMostrado
   return indices.map((i) => {
     const elegidas = conf?.elegidas?.[i]?.length ?? 0;
     const n = nombresCatalogo[pasos[i].catalogo];
-    return { ...pasos[i], elegidas, nombre: elegidas === 1 ? n.singular : n.plural };
+    // Empresa fija: la que eligió el administrador en el catálogo (o la predeterminada).
+    const empresaFija = pasos[i].empresaFija ? (conf?.fijas?.[i] ?? pasos[i].empresaFija) : undefined;
+    return { ...pasos[i], empresaFija, elegidas, nombre: elegidas === 1 ? n.singular : n.plural };
   });
 }

@@ -150,7 +150,7 @@ const m = (s: string) => `${id}-${s}`; // ids únicos por diagrama
                       <span class="flex min-w-0 flex-col gap-0.5">
                         <span data-titulo class="truncate text-sm font-bold">{paso.titulo}</span>
                         {paso.empresaFija ? (
-                          <span class="flex items-center gap-1 truncate text-[0.8125rem] text-fg-2"><Icon name="lock" size={12} class="shrink-0 text-muted" />{paso.empresaFija}</span>
+                          <span class="flex items-center gap-1 truncate text-[0.8125rem] text-fg-2"><Icon name="lock" size={12} class="shrink-0 text-muted" /><span data-fija-texto class="truncate">{paso.empresaFija}</span></span>
                         ) : (
                           <span class="truncate text-[0.8125rem] text-fg-2">{paso.detalle}</span>
                         )}
@@ -227,7 +227,7 @@ const m = (s: string) => `${id}-${s}`; // ids únicos por diagrama
               <span class:list={['grid size-11 shrink-0 place-items-center', paso.compacto ? 'rounded-full border-2 border-violet-line bg-violet-bg text-violet-fg' : 'rounded-lg bg-brand text-white']}><Icon name={paso.icon} size={22} /></span>
               <div class="min-w-0 flex-1">
                 <h3 class="m-0 text-base font-bold">{paso.titulo}{paso.destino && paso.detalle.startsWith('de ') ? ` ${paso.detalle}` : ''}</h3>
-                <p class="m-0 text-[0.8125rem] text-muted">{paso.destinoFijo ? `Siempre a ${paso.destinoFijo}.` : paso.empresaFija ? `Siempre ${paso.empresaFija}.` : `Elige los ${nombre.plural} que se pueden usar en este paso.`}</p>
+                <p class="m-0 text-[0.8125rem] text-muted">{paso.destinoFijo ? `Siempre a ${paso.destinoFijo}.` : paso.empresaFija ? `Fija para las órdenes; el administrador la elige aquí.` : `Elige los ${nombre.plural} que se pueden usar en este paso.`}</p>
               </div>
               <button type="button" data-cerrar-panel aria-label="Cerrar panel" class="grid size-11 shrink-0 cursor-pointer place-items-center rounded-lg text-muted transition hover:bg-chip hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-ring">
                 <Icon name="x" size={20} strokeWidth={2.2} />
@@ -247,15 +247,22 @@ const m = (s: string) => `${id}-${s}`; // ids únicos por diagrama
                 </p>
               </div>
             ) : paso.empresaFija ? (
-              <div class="flex flex-col gap-3 px-4 py-4 sm:px-5 md:min-h-0 md:flex-1">
-                <div class="flex items-center justify-between gap-3 rounded-xl border border-line bg-card px-3.5 py-3">
-                  <span class="text-sm font-semibold">{paso.empresaFija}</span>
-                  <span class="inline-flex items-center gap-1.5 text-xs text-muted"><Icon name="lock" size={12} />{grupoDe(paso.empresaFija) ?? ''}</span>
-                </div>
-                <p class="m-0 text-[0.8125rem] leading-relaxed text-muted">
-                  En esta estrategia, este paso siempre lo hace <strong class="text-fg-2">{paso.empresaFija}</strong>. No hay nada que elegir.
+              // Empresa fija: el administrador elige cuál; en las órdenes se muestra sin poder cambiarla.
+              <fieldset data-fija={paso.empresaFija} class="m-0 flex min-w-0 flex-col border-0 p-0 md:min-h-0 md:flex-1">
+                <legend class="sr-only">{nombre.singular} fijo para las órdenes</legend>
+                <p class="m-0 border-b border-line-soft px-4 pb-2 text-[0.8125rem] text-fg-2 sm:px-5">
+                  En las órdenes este paso <strong class="text-fg">siempre</strong> lo hace el {nombre.singular} que elijas aquí.
                 </p>
-              </div>
+                <div class="flex flex-col gap-2 overflow-y-auto overscroll-contain px-4 py-3 sm:px-5 md:min-h-0 md:flex-1">
+                  {[paso.empresaFija, ...catalogos[paso.catalogo].filter((o) => o !== paso.empresaFija)].map((o) => (
+                    <label class="flex min-h-12 shrink-0 cursor-pointer items-center gap-3 rounded-lg border border-line bg-card px-3 text-sm transition hover:border-line-strong has-checked:border-brand-ring has-checked:bg-brand-tint has-focus-visible:outline-2 has-focus-visible:outline-brand-ring">
+                      <input type="radio" name={`fija-${id}-${i}`} value={o} checked={o === paso.empresaFija} class="size-4.5 shrink-0 cursor-pointer accent-brand focus-visible:outline-none" />
+                      <span class="min-w-0 flex-1">{o}</span>
+                      {o === paso.empresaFija && <span class="shrink-0 text-xs text-muted">Predeterminada</span>}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
             ) : (
             <fieldset class="m-0 flex min-w-0 flex-col border-0 p-0 md:min-h-0 md:flex-1">
                 <legend class="sr-only">{nombre.plural} disponibles</legend>
@@ -311,7 +318,7 @@ const m = (s: string) => `${id}-${s}`; // ids únicos por diagrama
   import { q, qa, animar, salir } from '../lib/ui';
 
   const CLAVE = 'flujo:estrategias';
-  type Config = { orden: number[]; elegidas: Record<string, string[]>; quitados?: number[] };
+  type Config = { orden: number[]; elegidas: Record<string, string[]>; quitados?: number[]; fijas?: Record<string, string> };
   let guardado: Record<string, Config> = {};
   try {
     guardado = JSON.parse(localStorage.getItem(CLAVE) ?? '{}');
@@ -539,6 +546,23 @@ const m = (s: string) => `${id}-${s}`; // ids únicos por diagrama
       q('[data-listo]', vista).addEventListener('click', () => cerrar());
       q('[data-cerrar-panel]', vista).addEventListener('click', () => cerrar());
       q('[data-quitar]', vista).addEventListener('click', () => quitar(p));
+      // Empresa fija: el administrador elige cuál usan las órdenes.
+      const fija = vista.querySelector<HTMLElement>('[data-fija]');
+      if (fija) {
+        const radios = qa<HTMLInputElement>('input[type=radio]', fija);
+        const elegida = conf.fijas?.[p] ?? fija.dataset.fija!;
+        for (const r of radios) r.checked = r.value === elegida;
+        const texto = q('[data-fija-texto]', nodo(p));
+        texto.textContent = elegida;
+        for (const r of radios)
+          r.addEventListener('change', () => {
+            (conf.fijas ??= {})[p] = r.value;
+            guardar();
+            texto.textContent = r.value;
+            animar(texto, 'animate-flash');
+          });
+        continue;
+      }
       const casillas = qa<HTMLInputElement>('input[type=checkbox]', vista);
       if (!casillas.length) continue; // paso fijo (p. ej. cambio a Grupo Río): no hay opciones
       const elegidas = new Set(conf.elegidas[p] ?? []);
