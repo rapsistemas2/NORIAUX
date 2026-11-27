@@ -1,0 +1,556 @@
+---
+import Layout from '../layouts/Layout.astro';
+import AppShell from '../components/AppShell.astro';
+import OrderHeader from '../components/OrderHeader.astro';
+import OrderActions from '../components/OrderActions.astro';
+import OrderFooter from '../components/OrderFooter.astro';
+import Stepper from '../components/Stepper.astro';
+import TextField from '../components/TextField.astro';
+import SelectField from '../components/SelectField.astro';
+import Button from '../components/Button.astro';
+import Icon from '../components/Icon.astro';
+import NumerosOrden from '../components/NumerosOrden.astro';
+import { empresas, basesCalculo } from '../data/orden';
+import { catalogoEstrategias, iconosEstrategia } from '../data/estrategias';
+import { fieldClass, labelClass } from '../components/field';
+
+// Las estrategias salen del catálogo (/estrategias); las inactivas o eliminadas se ocultan en el navegador.
+const lista = [...catalogoEstrategias].sort((a, b) => a.orden - b.orden);
+const first = lista[0];
+---
+
+<Layout title="Gestión de orden · Paso 2 · Estrategias" description="Estrategias de comisión de la orden: tipo, base de cálculo, empresa y porcentaje.">
+  <AppShell>
+    <OrderHeader backHref="/">
+      <OrderActions slot="actions" />
+    </OrderHeader>
+    <Stepper current={2} />
+
+    <main class="*:animate-rise *:nth-2:[animation-delay:70ms] *:nth-3:[animation-delay:140ms] grid flex-1 items-start gap-4 px-4 pt-4 pb-6 sm:px-6 md:grid-cols-[minmax(0,1fr)_260px] lg:grid-cols-[minmax(0,1fr)_320px]">
+      <!-- Estrategias -->
+      <section class="min-w-0 overflow-hidden rounded-xl border border-line bg-linear-to-b from-panel-hi to-panel">
+        <div class="flex items-center gap-4 border-b border-line-soft bg-panel-hi px-4 py-3.5 sm:px-5">
+          <span class="grid size-10 shrink-0 place-items-center rounded-lg bg-chip"><Icon name="diamond" strokeWidth={1.6} /></span>
+          <div class="flex min-w-0 flex-1 flex-col gap-0.5">
+            <h2 class="m-0 text-base font-bold">Estrategias</h2>
+            <p class="m-0 text-xs text-muted">Selecciona y configura las estrategias de comisión.</p>
+          </div>
+        </div>
+
+        <div class="p-4 sm:p-5">
+          <div class="flex flex-col gap-4">
+            <!-- Carrusel -->
+            <div class="flex items-center gap-2.5">
+              <button type="button" data-scroll="-1" aria-label="Estrategias anteriores" class="hidden size-11 shrink-0 cursor-pointer place-items-center rounded-full sm:grid">
+                <span class="grid size-8 place-items-center rounded-full border border-line-strong bg-chip"><Icon name="chevron-left" size={16} strokeWidth={2.2} /></span>
+              </button>
+              <div data-carousel role="group" aria-label="Tipos de estrategia" class="flex min-w-0 flex-1 snap-x justify-center-safe gap-2 overflow-x-auto scroll-smooth p-0.5 [scrollbar-width:none]">
+                {
+                  lista.map((e, i) => (
+                    <button
+                      type="button"
+                      data-strategy={e.slug}
+                      data-label={e.label}
+                      aria-pressed={i === 0 ? 'true' : 'false'}
+                      class="flex h-16 w-21 shrink-0 cursor-pointer snap-start flex-col items-center justify-center gap-1.5 rounded-lg border border-line bg-card text-[0.6875rem] font-medium transition hover:border-line-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-ring aria-pressed:border-brand-ring aria-pressed:bg-brand-tint"
+                    >
+                      <span data-icon class:list={['flex', e.texto]}><Icon name={e.icon} size={24} /></span>
+                      {e.label}
+                    </button>
+                  ))
+                }
+              </div>
+              <!-- Mosaico e íconos para las estrategias creadas en el catálogo ("Nueva estrategia") -->
+              <template data-mosaico-tpl>
+                <button
+                  type="button"
+                  aria-pressed="false"
+                  class="flex h-16 w-21 shrink-0 cursor-pointer snap-start flex-col items-center justify-center gap-1.5 rounded-lg border border-line bg-card px-1 text-[0.6875rem] font-medium transition hover:border-line-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-ring aria-pressed:border-brand-ring aria-pressed:bg-brand-tint"
+                >
+                  <span data-icon class="flex"></span>
+                  <span data-mosaico-nombre class="max-w-full truncate"></span>
+                </button>
+              </template>
+              <template data-iconos>
+                {iconosEstrategia.map((n) => <span data-icono={n}><Icon name={n} size={24} /></span>)}
+              </template>
+              <button type="button" data-scroll="1" aria-label="Más estrategias" class="hidden size-11 shrink-0 cursor-pointer place-items-center rounded-full sm:grid">
+                <span class="grid size-8 place-items-center rounded-full border border-line-strong bg-chip"><Icon name="chevron-right" size={16} strokeWidth={2.2} /></span>
+              </button>
+            </div>
+
+            <!-- Configuración: estrategia y opción / datos / montos / acciones -->
+            <form data-form="estrategia" novalidate class="flex flex-col gap-4 rounded-[0.625rem] border border-line bg-well p-4">
+              <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                <div class="flex min-w-0 items-center gap-3 sm:pb-2">
+                  <span data-sel-icon class="grid size-10 shrink-0 place-items-center rounded-lg bg-chip text-fg"><Icon name={first.icon} /></span>
+                  <span data-sel-label class="text-base font-semibold">{first.label}</span>
+                </div>
+                <!-- Solo en estrategias con varias opciones (p. ej. Efectivo) -->
+                <label data-variante-campo hidden class:list={[labelClass, 'sm:w-64']}>
+                  <span>Opción<span class="text-danger"> *</span></span>
+                  <span class="relative block">
+                    <select name="variante" class:list={[fieldClass, 'appearance-none pr-9']}></select>
+                    <Icon name="chevron-down" size={16} strokeWidth={2} class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2" />
+                  </span>
+                </label>
+              </div>
+
+              <!-- Aviso: con esta estrategia la orden no lleva dispersiones -->
+              <p data-aviso-dispersiones hidden class="m-0 flex items-center gap-2.5 rounded-lg border border-warn/50 bg-warn-bg/40 px-3.5 py-2.5 text-[0.8125rem] text-warn-fg">
+                <Icon name="info" size={16} strokeWidth={1.8} class="shrink-0" />
+                <span>Si la orden lleva solo <strong data-aviso-dispersiones-nombre></strong>, no hay dispersiones: se pasa de Traslados directo a Aprobación.</span>
+              </p>
+
+              <!-- Recordatorio (Eleven, Caja de ahorro, SOFOM): la opción depende del grupo de la pagadora -->
+              <div data-leyenda-grupo hidden class="flex items-start gap-2.5 rounded-lg border border-violet-line/50 bg-violet-bg/40 px-3.5 py-2.5 text-[0.8125rem] leading-relaxed text-fg-2">
+                <Icon name="info" size={16} strokeWidth={1.8} class="mt-0.5 shrink-0 text-violet-fg" />
+                <p class="m-0">
+                  <strong class="text-violet-fg">Recuerda:</strong> si la <span data-leyenda-empresa>empresa receptora</span> es de <strong class="text-fg">Grupo Río</strong>, el flujo es lineal.
+                  Si es de otro grupo, después de ella se hace el <strong class="text-fg">cambio de grupo a Grupo Río</strong>.
+                </p>
+              </div>
+
+              <!-- Tarjetas (Eleven): si el cliente ya tiene tarjetas se sabe desde su alta; aquí solo se decide
+                   si usa las que tiene o se emiten nuevas (cargo único por tarjeta). -->
+              <div data-tarjetas hidden class="flex flex-wrap items-center gap-x-4 gap-y-2.5 rounded-lg border border-line bg-card/60 px-3.5 py-2.5">
+                <p class="m-0 flex items-center gap-2 text-[0.8125rem] font-semibold">
+                  <Icon name="card" size={16} class="shrink-0 text-s-eleven" />
+                  <span>Tarjetas <span data-tarjetas-banco></span></span>
+                  <span data-tarjetas-estado class="rounded-full border px-2 py-0.5 text-xs font-medium"></span>
+                </p>
+                <!-- Solo si ya tiene tarjetas -->
+                <fieldset data-tarjetas-uso class="m-0 border-0 p-0">
+                  <legend class="sr-only">Tarjetas para esta orden</legend>
+                  <div class="flex items-center gap-0.5 rounded-full border border-line bg-field p-0.5">
+                    <label class="flex min-h-8 cursor-pointer items-center rounded-full px-3 text-[0.8125rem] font-medium whitespace-nowrap text-muted transition hover:text-fg has-checked:bg-brand has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-brand-ring"><input type="radio" name="usoTarjetas" value="actuales" class="sr-only" checked />Usar actuales</label>
+                    <label class="flex min-h-8 cursor-pointer items-center rounded-full px-3 text-[0.8125rem] font-medium whitespace-nowrap text-muted transition hover:text-fg has-checked:bg-brand has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-brand-ring"><input type="radio" name="usoTarjetas" value="emitir" class="sr-only" />Emitir más</label>
+                  </div>
+                </fieldset>
+                <label data-tarjetas-cantidad class="flex items-center gap-2 text-[0.8125rem] text-fg-2">
+                  <span data-tarjetas-pregunta>Tarjetas a emitir</span>
+                  <input name="cantidadTarjetas" type="number" inputmode="numeric" min="1" max="999" value="1" class="h-9 w-16 rounded-lg border border-muted bg-field text-center text-sm text-fg tabular-nums outline-none [appearance:textfield] focus:border-brand-ring focus:ring-3 focus:ring-brand-ring/25 [&::-webkit-inner-spin-button]:appearance-none" />
+                </label>
+                <p class="m-0 ml-auto flex items-baseline gap-2 text-right" aria-live="polite">
+                  <span data-tarjetas-detalle class="text-xs text-muted"></span>
+                  <span data-tarjetas-total class="text-base font-bold text-brand-soft tabular-nums"></span>
+                </p>
+              </div>
+
+              <!-- Todos los datos en una sola línea (los montos solo aparecen con "Monto específico") -->
+              <div class="grid grid-cols-1 items-start gap-x-4 gap-y-3.5 sm:grid-cols-2 lg:flex">
+                <div class="flex flex-col gap-1 lg:min-w-0 lg:flex-1">
+                  <SelectField label="Base de cálculo" name="base" options={basesCalculo} value="Subtotal" required />
+                  <p data-base-fija hidden class="m-0 flex items-center gap-1.5 text-xs text-muted"><Icon name="lock" size={12} /><span>Fija en <span data-base-fija-nombre></span>.</span></p>
+                </div>
+                <!-- Monto base: solo Sobrenómina (informativo) -->
+                <div data-monto-base hidden class="flex flex-col gap-1 lg:min-w-0 lg:flex-1">
+                  <span class={labelClass}>Monto base</span>
+                  <p class="m-0 flex h-11 items-center justify-between gap-2 rounded-lg border border-line bg-field/50 px-3 text-sm">
+                    <span data-monto-base-valor class="font-semibold tabular-nums">$0.00</span>
+                    <Icon name="lock" size={14} class="shrink-0 text-muted" />
+                  </p>
+                  <p class="m-0 text-xs text-muted">Total de ingresos.</p>
+                </div>
+                <div data-monto-especifico hidden class="flex flex-col gap-1 lg:min-w-0 lg:flex-1">
+                  <TextField label="Monto específico" name="montoEspecifico" inputmode="decimal" placeholder="$0.00" required monto />
+                  <p class="m-0 text-xs text-muted">Base de la comisión.</p>
+                </div>
+                <SelectField label="Empresa" name="empresa" options={empresas} value="Merek Constructora" required class="lg:min-w-0 lg:flex-[1.4]" />
+                <TextField label="Porcentaje" name="pct" value="1.50" inputmode="decimal" suffix="%" required class="lg:w-28 lg:flex-none" />
+              </div>
+
+              <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-end">
+                <p data-error hidden role="alert" class="animate-shake m-0 text-[0.8125rem] text-danger-fg sm:mr-auto">Escribe un porcentaje mayor a 0.</p>
+                <Button type="submit" class="w-full sm:w-auto"><Icon name="plus" size={14} strokeWidth={2.4} /><span data-add-label>Agregar estrategia</span></Button>
+              </div>
+
+              <!-- Flujo de la estrategia elegida, tal como está configurado en el catálogo -->
+              <div class="flex flex-col gap-2.5 border-t border-line-soft pt-3.5">
+                <p class="m-0 text-[0.8125rem] font-semibold text-fg-2">Flujo de <span data-flujo-nombre></span></p>
+                <ol data-flujo-pasos class="m-0 flex list-none flex-wrap items-center gap-x-1.5 gap-y-2 p-0"></ol>
+                <p data-flujo-vacio hidden class="m-0 rounded-lg border border-dashed border-line-strong px-3 py-2.5 text-[0.8125rem] text-muted">Esta estrategia aún no tiene un flujo definido en el catálogo.</p>
+              </div>
+            </form>
+            <p data-sin-estrategias hidden class="m-0 rounded-lg border border-dashed border-warn/50 bg-warn-bg/40 px-4 py-3 text-[0.8125rem] text-warn-fg">
+              No hay estrategias activas en el catálogo. Actívalas en <a href="/estrategias" class="font-semibold text-warn-fg">Estrategias</a> para poder agregarlas.
+            </p>
+
+            <!-- Agregadas -->
+            <div class="flex flex-col gap-2">
+              <h3 class="m-0 flex items-center gap-2.5 text-sm font-bold">
+                <Icon name="bar" size={20} strokeWidth={1.6} />
+                <span>Estrategias agregadas (<span data-added-count>0</span>)</span>
+              </h3>
+              <p data-empty class="m-0 rounded-lg border border-dashed border-line-strong px-4 py-3.5 text-[0.8125rem] text-muted">
+                Aún no agregas estrategias. Elige un tipo arriba, configúralo y presiona “Agregar estrategia”.
+              </p>
+              <ul data-added class="m-0 flex list-none flex-col gap-1.5 p-0"></ul>
+              <template data-row-tpl>
+                <li class="flex flex-wrap items-center gap-x-3.5 gap-y-1 rounded-lg border border-line bg-card py-1 pr-1 pl-4 sm:flex-nowrap">
+                  <span data-row-icon class="flex w-6 shrink-0"></span>
+                  <span data-row-label class="text-[0.8125rem] font-bold sm:w-44 sm:shrink-0"></span>
+                  <span data-row-meta class="order-last w-full truncate pb-2 text-xs text-muted sm:order-none sm:w-auto sm:flex-1 sm:pb-0"></span>
+                  <span data-row-amount class="ml-auto text-sm font-bold tabular-nums sm:ml-0"></span>
+                  <span class="flex">
+                    <button type="button" data-edit aria-label="Editar estrategia" class="grid size-11 cursor-pointer place-items-center rounded-md text-muted hover:bg-chip hover:text-fg"><Icon name="pencil" size={16} strokeWidth={1.8} /></button>
+                    <button type="button" data-remove aria-label="Eliminar estrategia" class="grid size-11 cursor-pointer place-items-center rounded-md text-muted hover:bg-chip hover:text-fg"><Icon name="trash" size={16} strokeWidth={1.8} /></button>
+                  </span>
+                </li>
+              </template>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <NumerosOrden paso={2} />
+    </main>
+
+    <OrderFooter nextLabel="Continuar a comisiones" hint="Agrega al menos una estrategia para continuar." backHref="/" />
+  </AppShell>
+</Layout>
+
+<script>
+  import { q, qa, fillHeader, toast, setReady, salir, animar, setText } from '../lib/ui';
+  import { catalogoEstrategias } from '../data/estrategias';
+  import { datosCliente } from '../data/orden';
+  import { leerCatalogo, disponible, normalizarSlug, pasosConfigurados, pintarColor, sinDispersionesDe } from '../lib/catalogo';
+  import { loadOrden, saveOrden, ordenEjemplo, toNum, money, comisionDe, totalDeposito, type EstrategiaAgregada } from '../lib/orden';
+
+  const orden = loadOrden() ?? structuredClone(ordenEjemplo);
+  orden.estrategias ??= [];
+  for (const r of orden.estrategias) r.k = normalizarSlug(r.k); // ids viejos de órdenes ya guardadas
+  const state = {
+    sel: 'transferencia',
+    seq: Math.max(0, ...orden.estrategias.map((r) => r.id)) + 1,
+  };
+  const deposito = totalDeposito(orden);
+  const fmt = (n: number) => money(n, orden.moneda);
+
+  const estrForm = q<HTMLFormElement>('[data-form="estrategia"]');
+  const field = <T extends HTMLInputElement | HTMLSelectElement = HTMLInputElement>(name: string) => estrForm.elements.namedItem(name) as T;
+
+  // ---------- Selección ----------
+  // Estrategias creadas en el catálogo: se agregan como mosaicos al final.
+  {
+    const tpl = q<HTMLTemplateElement>('[data-mosaico-tpl]');
+    const iconos = q<HTMLTemplateElement>('[data-iconos]').content;
+    for (const n of leerCatalogo().nuevas) {
+      const b = tpl.content.firstElementChild!.cloneNode(true) as HTMLButtonElement;
+      b.dataset.strategy = n.slug;
+      b.dataset.label = n.label;
+      b.title = n.label;
+      const icono = q('[data-icon]', b);
+      pintarColor(icono, n);
+      const svg = iconos.querySelector(`[data-icono="${n.icon}"] svg`);
+      if (svg) icono.append(svg.cloneNode(true));
+      q('[data-mosaico-nombre]', b).textContent = n.label;
+      q('[data-carousel]').append(b);
+    }
+  }
+  // Estrategias originales editadas con el lápiz del catálogo: nombre, ícono y color.
+  {
+    const iconos = q<HTMLTemplateElement>('[data-iconos]').content;
+    for (const [slug, ed] of Object.entries(leerCatalogo().ediciones)) {
+      const b = document.querySelector<HTMLElement>(`[data-strategy="${slug}"]`);
+      if (!b) continue;
+      const icono = q('[data-icon]', b);
+      if (ed.icon) {
+        const svg = iconos.querySelector(`[data-icono="${ed.icon}"] svg`);
+        if (svg) icono.replaceChildren(svg.cloneNode(true));
+      }
+      if (ed.color) icono.style.color = ed.color;
+      if (ed.label) {
+        b.dataset.label = ed.label;
+        const texto = [...b.childNodes].find((n) => n.nodeType === Node.TEXT_NODE && n.textContent!.trim());
+        if (texto) texto.textContent = ed.label;
+      }
+    }
+  }
+  const tiles = qa<HTMLButtonElement>('[data-strategy]');
+  const iconOf = (k: string) => q(`[data-strategy="${k}"] [data-icon]`).cloneNode(true) as HTMLElement;
+
+  // ---------- Catálogo: solo las estrategias activas ----------
+  const estadoCatalogo = leerCatalogo();
+  for (const t of tiles) t.hidden = !disponible(t.dataset.strategy!, estadoCatalogo);
+  const visibles = tiles.filter((t) => !t.hidden);
+  q('[data-sin-estrategias]').hidden = visibles.length > 0;
+  estrForm.hidden = !visibles.length;
+
+  // ---------- Opción y flujo de la estrategia elegida ----------
+  const varianteCampo = q('[data-variante-campo]');
+  const varianteSelect = q<HTMLSelectElement>('select[name="variante"]', estrForm);
+  // Estrategias cuya opción depende del grupo de la receptora: no se elige, se muestra un recordatorio.
+  const segunGrupo = (k: string) => !!catalogoEstrategias.find((e) => e.slug === k)?.opcionSegunGrupo;
+  const variantesDe = (k: string) => (segunGrupo(k) ? [] : (catalogoEstrategias.find((e) => e.slug === k)?.variantes ?? []));
+
+  function llenarVariantes(k: string, elegida?: string) {
+    const vs = variantesDe(k);
+    varianteSelect.replaceChildren(...vs.map((v) => new Option(v.label, v.id)));
+    if (elegida) varianteSelect.value = elegida;
+    varianteCampo.hidden = !vs.length;
+    q('[data-leyenda-grupo]').hidden = !segunGrupo(k);
+    q('[data-aviso-dispersiones]').hidden = !sinDispersionesDe(k, estadoCatalogo);
+    q('[data-aviso-dispersiones-nombre]').textContent = q(`[data-strategy="${k}"]`).dataset.label!;
+    q('[data-leyenda-empresa]').textContent = catalogoEstrategias.find((e) => e.slug === k)?.opcionSegunGrupo ?? '';
+  }
+
+  /** "Por proveedor" → "por proveedor" (sin tocar nombres propios como "Grupo Río"). */
+  const minuscula = (t: string) => t.charAt(0).toLowerCase() + t.slice(1);
+
+  function pintarFlujo() {
+    const k = state.sel;
+    const vs = variantesDe(k);
+    const v = vs.find((x) => x.id === varianteSelect.value);
+    q('[data-flujo-nombre]').textContent = `${q(`[data-strategy="${k}"]`).dataset.label}${v ? ` ${minuscula(v.label)}` : ''}`;
+    // Según grupo: se muestra el flujo completo y el cambio de grupo como paso que "solo aplica si…".
+    const pasos = pasosConfigurados(k, segunGrupo(k) ? 'con-cambio' : v?.id);
+    const ol = q('[data-flujo-pasos]');
+    ol.replaceChildren();
+    q('[data-flujo-vacio]').hidden = !!pasos;
+    (pasos ?? []).forEach((p, i) => {
+      if (i > 0) {
+        const flecha = document.createElement('li');
+        flecha.setAttribute('aria-hidden', 'true');
+        flecha.className = 'text-s-efectivo';
+        flecha.textContent = '→';
+        ol.append(flecha);
+      }
+      const li = document.createElement('li');
+      // El cambio de grupo va en morado, igual que su círculo en el catálogo.
+      const condicional = p.compacto && segunGrupo(k);
+      li.className = `inline-flex items-center gap-1.5 rounded-full border-2 py-1 pr-3 pl-2.5 text-[0.8125rem] ${
+        p.compacto ? `border-violet-line bg-violet-bg text-violet-fg ${condicional ? 'border-dashed' : ''}` : p.opcional ? 'border-dashed border-line-strong bg-card' : 'border-line-strong bg-card'
+      }`;
+      const titulo = document.createElement('span');
+      titulo.className = 'font-semibold';
+      titulo.textContent = p.titulo + (p.destino && p.detalle.startsWith('de ') ? ` ${p.detalle}` : '') + (p.destinoFijo ? ` → ${p.destinoFijo}` : '') + (p.empresaFija ? `: ${p.empresaFija}` : '');
+      li.append(titulo);
+      const extra = [condicional ? 'si aplica' : '', p.opcional ? 'opcional' : '', p.elegidas ? `${p.elegidas} ${p.nombre}` : ''].filter(Boolean).join(' · ');
+      if (extra) {
+        const nota = document.createElement('span');
+        nota.className = condicional ? 'text-xs text-violet-fg/80' : 'text-xs text-muted';
+        nota.textContent = `(${extra})`;
+        li.append(nota);
+      }
+      ol.append(li);
+    });
+  }
+  varianteSelect.addEventListener('change', pintarFlujo);
+
+  function selectStrategy(k: string, variante?: string) {
+    state.sel = k;
+    llenarVariantes(k, variante);
+    aplicarReglas(k);
+    for (const t of tiles) t.setAttribute('aria-pressed', String(t.dataset.strategy === k));
+    const icon = iconOf(k);
+    icon.className = 'flex text-fg';
+    q('[data-sel-icon]').replaceChildren(icon);
+    q('[data-sel-label]').textContent = q(`[data-strategy="${k}"]`).dataset.label!;
+    pintarFlujo();
+  }
+  for (const t of tiles) t.addEventListener('click', () => selectStrategy(t.dataset.strategy!));
+
+  const carousel = q('[data-carousel]');
+  const flechas = qa('[data-scroll]');
+  for (const b of flechas) {
+    b.addEventListener('click', () => carousel.scrollBy({ left: Number(b.dataset.scroll) * 240, behavior: 'smooth' }));
+  }
+  // Los mosaicos van centrados; las flechas solo aparecen si no caben todos.
+  const revisarFlechas = () => {
+    const sobra = carousel.scrollWidth > carousel.clientWidth + 1;
+    for (const b of flechas) b.hidden = !sobra;
+  };
+  new ResizeObserver(revisarFlechas).observe(carousel);
+
+  // ---------- Tarjetas (Eleven) ----------
+  // Cuántas tarjetas tiene el cliente viene de su alta (datosCliente).
+  // Con tarjetas: "usar las actuales" (sin cargo) o "emitir adicionales". Sin tarjetas: cuántas emitir (mínimo 1).
+  const cajaTarjetas = q('[data-tarjetas]');
+  const cantidadTarjetas = q<HTMLInputElement>('input[name="cantidadTarjetas"]', estrForm);
+  const radiosUso = qa<HTMLInputElement>('input[name="usoTarjetas"]', estrForm);
+  const tarjetasCliente = datosCliente[orden.cliente]?.tarjetasEleven ?? 0;
+  const emitir = () => !tarjetasCliente || radiosUso.find((r) => r.checked)?.value === 'emitir';
+  const costoTarjeta = () => catalogoEstrategias.find((e) => e.slug === state.sel)?.tarjetas?.costo ?? 0;
+  const cantidad = () => (emitir() ? Math.max(1, Math.min(999, Math.floor(Number(cantidadTarjetas.value) || 0))) : 0);
+
+  function pintarTarjetas() {
+    const banco = q(`[data-strategy="${state.sel}"]`).dataset.label!;
+    const estado = q('[data-tarjetas-estado]');
+    estado.className = `rounded-full border px-2 py-0.5 text-xs font-medium ${tarjetasCliente ? 'border-ok/50 bg-ok-tint text-ok-fg' : 'border-warn/50 bg-warn-bg/50 text-warn-fg'}`;
+    estado.textContent = tarjetasCliente ? `El cliente tiene ${tarjetasCliente}` : 'El cliente no tiene';
+    estado.title = `${orden.cliente} ${tarjetasCliente ? `cuenta con ${tarjetasCliente}` : 'no cuenta con'} tarjetas ${banco}`;
+    q('[data-tarjetas-uso]').hidden = !tarjetasCliente;
+    q('[data-tarjetas-cantidad]').hidden = !emitir();
+    q('[data-tarjetas-pregunta]').textContent = tarjetasCliente ? 'Adicionales' : 'A emitir';
+    const n = cantidad();
+    if (emitir() && String(n) !== cantidadTarjetas.value && document.activeElement !== cantidadTarjetas) cantidadTarjetas.value = String(n);
+    setText(q('[data-tarjetas-total]'), n ? fmt(n * costoTarjeta()) : 'Sin cargo');
+    q('[data-tarjetas-detalle]').textContent = n ? `${n} × ${fmt(costoTarjeta())} =` : '';
+  }
+  function mostrarTarjetas(k: string) {
+    const con = !!catalogoEstrategias.find((e) => e.slug === k)?.tarjetas;
+    if (con && cajaTarjetas.hidden) animar(cajaTarjetas, 'animate-expand');
+    cajaTarjetas.hidden = !con;
+    q('[data-tarjetas-banco]').textContent = q(`[data-strategy="${k}"]`).dataset.label!;
+    if (con) pintarTarjetas();
+  }
+  for (const r of radiosUso)
+    r.addEventListener('change', () => {
+      cantidadTarjetas.value = '1';
+      pintarTarjetas();
+      if (emitir()) cantidadTarjetas.select();
+    });
+  cantidadTarjetas.addEventListener('input', pintarTarjetas);
+  cantidadTarjetas.addEventListener('blur', pintarTarjetas);
+  const leerTarjetas = () => ({ tiene: tarjetasCliente, cantidad: cantidad(), costo: costoTarjeta() });
+
+  // ---------- Montos ----------
+  // Con base "Monto específico" se pide el monto sobre el que se calcula la comisión.
+  // Sobrenómina además tiene la base fija y muestra el "Monto base": el total de ingresos (solo informativo).
+  const ESPECIFICO = 'Monto específico';
+  const fmtMonto = (n: number) => '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const reglas = (k: string) => catalogoEstrategias.find((e) => e.slug === k);
+  const baseSelect = field<HTMLSelectElement>('base');
+  let baseForzada = false;
+
+  function mostrarMontos() {
+    const ver = baseSelect.value === ESPECIFICO;
+    const mostrar = (el: HTMLElement, si: boolean) => {
+      if (si && el.hidden) animar(el, 'animate-expand');
+      el.hidden = !si;
+    };
+    mostrar(q('[data-monto-base]'), ver && !!reglas(state.sel)?.pideMontoBase);
+    mostrar(q('[data-monto-especifico]'), ver);
+    q('[data-monto-base-valor]').textContent = fmt(deposito); // informativo: total de ingresos
+  }
+  /** Aplica las reglas de la estrategia elegida (base fija, monto base). */
+  function aplicarReglas(k: string) {
+    const r = reglas(k);
+    mostrarTarjetas(k);
+    if (r?.baseFija) {
+      baseSelect.value = r.baseFija;
+      baseForzada = true;
+    } else if (baseForzada) {
+      baseSelect.value = 'Subtotal'; // venía de una estrategia con base fija
+      baseForzada = false;
+    }
+    baseSelect.disabled = !!r?.baseFija;
+    baseSelect.classList.toggle('cursor-not-allowed', !!r?.baseFija);
+    baseSelect.classList.toggle('opacity-60', !!r?.baseFija);
+    q('[data-base-fija]').hidden = !r?.baseFija;
+    q('[data-base-fija-nombre]').textContent = r?.label ?? '';
+    mostrarMontos();
+  }
+  baseSelect.addEventListener('change', () => {
+    mostrarMontos();
+    if (!q('[data-monto-especifico]').hidden) field('montoEspecifico').focus();
+  });
+  field('montoEspecifico').addEventListener('blur', () => {
+    const n = toNum(field('montoEspecifico').value);
+    if (n > 0) field('montoEspecifico').value = fmtMonto(n);
+  });
+
+  estrForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const pct = toNum(field('pct').value);
+    const especifico = baseSelect.value === ESPECIFICO;
+    const montoEspecifico = toNum(field('montoEspecifico').value);
+    const error = especifico && !(montoEspecifico > 0) ? 'Escribe el monto específico.' : !(pct > 0) ? 'Escribe un porcentaje mayor a 0.' : '';
+    q('[data-error]', estrForm).textContent = error;
+    q('[data-error]', estrForm).hidden = !error;
+    if (error) return;
+    const v = variantesDe(state.sel).find((x) => x.id === varianteSelect.value);
+    orden.estrategias.push({
+      id: state.seq++,
+      k: state.sel,
+      label: q(`[data-strategy="${state.sel}"]`).dataset.label!,
+      ...(v ? { variante: v.id, varianteLabel: v.label } : {}),
+      base: baseSelect.value,
+      ...(especifico ? { montoEspecifico } : {}),
+      ...(cajaTarjetas.hidden ? {} : { tarjetas: leerTarjetas() }),
+      empresa: field('empresa').value,
+      pct,
+    });
+    field('montoEspecifico').value = '';
+    q('[data-add-label]').textContent = 'Agregar estrategia';
+    render();
+  });
+
+  function editRow(r: EstrategiaAgregada) {
+    if (r.tarjetas) {
+      for (const x of radiosUso) x.checked = x.value === (r.tarjetas.cantidad ? 'emitir' : 'actuales');
+      cantidadTarjetas.value = String(r.tarjetas.cantidad || 1);
+    }
+    orden.estrategias = orden.estrategias.filter((x) => x.id !== r.id);
+    selectStrategy(r.k, r.variante);
+    baseSelect.value = r.base;
+    // Órdenes guardadas antes del cambio: el monto específico venía en montoBase.
+    const especifico = r.montoEspecifico ?? (reglas(r.k)?.pideMontoBase ? undefined : r.montoBase);
+    field('montoEspecifico').value = especifico ? fmtMonto(especifico) : '';
+    mostrarMontos();
+    field('empresa').value = r.empresa;
+    field('pct').value = r.pct.toFixed(2);
+    q('[data-add-label]').textContent = 'Guardar estrategia';
+    field('pct').focus();
+    render();
+  }
+
+  // ---------- Render ----------
+  const list = q('[data-added]');
+  const tpl = q<HTMLTemplateElement>('[data-row-tpl]');
+  let vistas = new Set<number>(orden.estrategias.map((r) => r.id)); // las nuevas entran con animación
+
+  function render() {
+    list.replaceChildren(
+      ...orden.estrategias.map((r) => {
+        const li = tpl.content.firstElementChild!.cloneNode(true) as HTMLElement;
+        if (!vistas.has(r.id)) li.classList.add('animate-rise');
+        q('[data-row-icon]', li).replaceChildren(iconOf(r.k));
+        q('[data-row-label]', li).textContent = r.varianteLabel ? `${r.label} ${minuscula(r.varianteLabel)}` : r.label;
+        const especifico = r.montoEspecifico ?? (reglas(r.k)?.pideMontoBase ? 0 : (r.montoBase ?? 0));
+        const base = r.base === ESPECIFICO ? `sobre ${fmt(especifico)}${reglas(r.k)?.pideMontoBase ? ` · monto base ${fmt(deposito)}` : ''}` : r.base;
+        const tarjetas = r.tarjetas
+          ? r.tarjetas.cantidad
+            ? ` · ${r.tarjetas.cantidad} tarjeta${r.tarjetas.cantidad === 1 ? '' : 's'} ${r.tarjetas.tiene ? (r.tarjetas.cantidad === 1 ? 'adicional' : 'adicionales') : 'a emitir'} (${fmt(r.tarjetas.cantidad * r.tarjetas.costo)})`
+            : ` · usa sus ${typeof r.tarjetas.tiene === 'number' ? `${r.tarjetas.tiene} ` : ''}tarjetas actuales`
+          : '';
+        q('[data-row-meta]', li).textContent = `· ${r.empresa} · ${r.pct.toFixed(2)}% · ${base}${tarjetas}`;
+        q('[data-row-amount]', li).textContent = fmt(comisionDe(r, deposito));
+        q('[data-edit]', li).addEventListener('click', () => editRow(r));
+        q('[data-remove]', li).addEventListener('click', () =>
+          salir(li, () => {
+            orden.estrategias = orden.estrategias.filter((x) => x.id !== r.id);
+            render();
+          }),
+        );
+        return li;
+      }),
+    );
+    vistas = new Set(orden.estrategias.map((r) => r.id));
+
+    const n = orden.estrategias.length;
+    q('[data-added-count]').textContent = String(n);
+    q('[data-empty]').hidden = n > 0;
+
+    // Los números (depósito, comisión, retorno…) los muestra NumerosOrden al guardar.
+    setReady(n > 0);
+    saveOrden(orden);
+  }
+
+  // ---------- Acciones ----------
+  q('[data-draft]').addEventListener('click', () => {
+    saveOrden(orden);
+    toast('Borrador guardado');
+  });
+  q('[data-continue]').addEventListener('click', () => {
+    saveOrden(orden);
+    location.href = '/comisiones';
+  });
+
+  // Arranca en la primera estrategia disponible (Transferencia, si está activa).
+  if (visibles.length) selectStrategy((visibles.find((t) => t.dataset.strategy === state.sel) ?? visibles[0]).dataset.strategy!);
+
+  fillHeader(orden.orden, orden.cliente);
+  render();
+</script>

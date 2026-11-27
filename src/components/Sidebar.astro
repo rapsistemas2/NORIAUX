@@ -1,15 +1,21 @@
 ---
 import Icon, { type IconName } from './Icon.astro';
 
-const items: { label: string; icon: IconName; active?: boolean }[] = [
+const items: { label: string; icon: IconName; href?: string }[] = [
   { label: 'Inicio', icon: 'home' },
-  { label: 'Órdenes', icon: 'doc', active: true },
+  { label: 'Órdenes', icon: 'doc', href: '/' },
   { label: 'Clientes', icon: 'user' },
   { label: 'Transferencias', icon: 'arrows' },
+  { label: 'Estrategias', icon: 'branch', href: '/estrategias' },
   { label: 'Reportes', icon: 'chart' },
   { label: 'Base de datos', icon: 'database' },
   { label: '[SECCIÓN]', icon: 'circle' },
 ];
+
+// Secciones con página propia; cualquier otra ruta pertenece al flujo de Órdenes.
+const ruta = Astro.url.pathname.replace(/\/$/, '');
+const secciones = items.map((it) => it.href).filter((h): h is string => !!h && h !== '/');
+const activa = secciones.find((h) => ruta === h || ruta.startsWith(`${h}/`)) ?? '/';
 
 const linkClass = 'grid size-11 shrink-0 place-items-center rounded-[0.625rem] text-muted transition hover:bg-chip hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-ring';
 ---
@@ -21,7 +27,7 @@ const linkClass = 'grid size-11 shrink-0 place-items-center rounded-[0.625rem] t
   <a href="/" aria-label="Inicio de la aplicación" class="grid size-11 shrink-0 place-items-center text-[1.625rem] font-extrabold text-brand-soft no-underline md:mb-4">K</a>
   {
     items.map((it) => (
-      <a href="#" aria-label={it.label} aria-current={it.active ? 'page' : undefined} class:list={[linkClass, it.active && 'bg-brand text-white hover:bg-brand hover:text-white']}>
+      <a href={it.href ?? '#'} aria-label={it.label} title={it.label} aria-current={it.href === activa ? 'page' : undefined} class:list={[linkClass, it.href === activa && 'bg-brand text-white hover:bg-brand hover:text-white']}>
         <Icon name={it.icon} />
       </a>
     ))

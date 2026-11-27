@@ -1,0 +1,228 @@
+---
+/**
+ * Selector de color propio de la app (en lugar del genérico del sistema):
+ * rueda de tono e intensidad, barra de brillo, colores recientes y cuentagotas.
+ * Avisa los cambios con el evento `color:cambio` (detail = "#rrggbb") y acepta un color desde fuera
+ * con `color:poner`. Los recientes se guardan en el navegador.
+ */
+import Icon from './Icon.astro';
+
+const thumb =
+  '[&::-webkit-slider-thumb]:size-5 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-[3px] [&::-webkit-slider-thumb]:border-white [&::-webkit-slider-thumb]:bg-transparent [&::-webkit-slider-thumb]:shadow-[0_0_0_1px_rgb(0_0_0/0.5),0_2px_6px_rgb(0_0_0/0.4)] [&::-moz-range-thumb]:size-4 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-[3px] [&::-moz-range-thumb]:border-white [&::-moz-range-thumb]:bg-transparent';
+---
+
+<div data-selector-color class="relative shrink-0">
+  <button
+    type="button"
+    data-sc-abrir
+    aria-haspopup="dialog"
+    aria-expanded="false"
+    title="Elegir color"
+    class="grid size-11 cursor-pointer place-items-center rounded-lg border-2 border-line-strong transition hover:border-fg aria-expanded:border-brand-ring focus-visible:outline-2 focus-visible:outline-brand-ring"
+  >
+    <span data-sc-muestra class="size-7 rounded-md" style="background:#38bdf8"></span>
+    <span class="sr-only">Elegir color</span>
+  </button>
+
+  <div data-sc-pop hidden role="dialog" aria-label="Elegir color" class="animate-drop absolute top-full left-0 z-30 mt-2 flex w-68 flex-col gap-3.5 rounded-2xl border border-line-strong bg-linear-to-b from-panel-hi to-panel p-3.5 shadow-2xl shadow-black/60">
+    <div class="flex items-center justify-between">
+      <p class="m-0 text-[0.8125rem] font-semibold">Color</p>
+      <span data-sc-hex class="font-mono text-xs text-muted uppercase"></span>
+    </div>
+
+    <!-- Rueda: el tono va alrededor; la intensidad, del centro (blanco) al borde -->
+    <div
+      data-sc-rueda
+      tabindex="0"
+      role="slider"
+      aria-label="Tono e intensidad. Flechas izquierda y derecha cambian el tono; arriba y abajo, la intensidad."
+      class="relative mx-auto size-52 shrink-0 cursor-crosshair touch-none rounded-full shadow-[inset_0_0_0_1px_rgb(255_255_255/0.08)] outline-none focus-visible:ring-2 focus-visible:ring-brand-ring focus-visible:ring-offset-2 focus-visible:ring-offset-panel"
+      style="background: radial-gradient(closest-side, #fff, rgb(255 255 255 / 0)), conic-gradient(from 90deg, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);"
+    >
+      <div data-sc-sombra class="pointer-events-none absolute inset-0 rounded-full bg-black" style="opacity:0"></div>
+      <span data-sc-punto class="pointer-events-none absolute size-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-white shadow-[0_0_0_1px_rgb(0_0_0/0.5),0_2px_6px_rgb(0_0_0/0.5)]"></span>
+    </div>
+
+    <label class="flex flex-col gap-1.5 text-xs text-muted">
+      Brillo
+      <input type="range" data-sc-brillo min="0" max="100" value="100" class:list={['h-3.5 w-full cursor-pointer appearance-none rounded-full border border-line-strong', thumb]} />
+    </label>
+
+    <div class="flex gap-3">
+      <div class="flex flex-col items-center gap-1.5">
+        <span data-sc-actual class="size-11 rounded-lg border border-line-strong" title="Color actual"></span>
+        <button type="button" data-sc-cuentagotas hidden title="Tomar un color de la pantalla" aria-label="Cuentagotas: tomar un color de la pantalla" class="grid size-9 cursor-pointer place-items-center rounded-lg text-fg-2 transition hover:bg-chip hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-ring">
+          <Icon name="eyedropper" size={18} />
+        </button>
+      </div>
+      <div class="min-w-0 flex-1">
+        <p class="m-0 mb-1.5 text-[0.6875rem] text-muted">Recientes</p>
+        <div data-sc-recientes class="grid grid-cols-6 gap-1"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const CLAVE = 'flujo:colores-recientes';
+  const INICIALES = ['#38bdf8', '#818cf8', '#c084fc', '#f472b6', '#f87171', '#fb923c', '#facc15', '#a3e635', '#4ade80', '#2dd4bf', '#22d3ee', '#94a3b8'];
+  const MAX = 12;
+
+  // ---------- Conversión HSV ↔ HEX ----------
+  function hsvAHex(h: number, s: number, v: number) {
+    const f = (n: number) => {
+      const k = (n + h / 60) % 6;
+      return v - v * s * Math.max(0, Math.min(k, 4 - k, 1));
+    };
+    return '#' + [f(5), f(3), f(1)].map((x) => Math.round(x * 255).toString(16).padStart(2, '0')).join('');
+  }
+  function hexAHsv(hex: string): [number, number, number] {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+    const max = Math.max(r, g, b);
+    const d = max - Math.min(r, g, b);
+    let h = 0;
+    if (d) h = max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    return [(h * 60 + 360) % 360, max ? d / max : 0, max];
+  }
+
+  const leerRecientes = (): string[] => {
+    try {
+      const r = JSON.parse(localStorage.getItem(CLAVE) ?? 'null');
+      return Array.isArray(r) && r.length ? r : INICIALES;
+    } catch {
+      return INICIALES;
+    }
+  };
+
+  for (const raiz of document.querySelectorAll<HTMLElement>('[data-selector-color]')) {
+    const $ = <T extends HTMLElement = HTMLElement>(s: string) => raiz.querySelector<T>(s)!;
+    const abrir = $<HTMLButtonElement>('[data-sc-abrir]');
+    const pop = $('[data-sc-pop]');
+    const rueda = $('[data-sc-rueda]');
+    const brillo = $<HTMLInputElement>('[data-sc-brillo]');
+    let [h, s, v] = [199, 0.76, 0.97];
+    let alAbrir = '';
+
+    function pintar(avisar: boolean) {
+      const hex = hsvAHex(h, s, v);
+      const ang = ((h + 90) * Math.PI) / 180;
+      const punto = $('[data-sc-punto]');
+      punto.style.left = `${50 + 50 * s * Math.sin(ang)}%`;
+      punto.style.top = `${50 - 50 * s * Math.cos(ang)}%`;
+      punto.style.background = hex;
+      $('[data-sc-sombra]').style.opacity = String(1 - v);
+      brillo.value = String(Math.round(v * 100));
+      brillo.style.background = `linear-gradient(to right, #000, ${hsvAHex(h, s, 1)})`;
+      $('[data-sc-muestra]').style.background = hex;
+      $('[data-sc-actual]').style.background = hex;
+      $('[data-sc-hex]').textContent = hex;
+      rueda.setAttribute('aria-valuetext', `${hex.toUpperCase()}, tono ${Math.round(h)}°, intensidad ${Math.round(s * 100)}%`);
+      if (avisar) raiz.dispatchEvent(new CustomEvent('color:cambio', { detail: hex, bubbles: true }));
+    }
+
+    function pintarRecientes() {
+      const caja = $('[data-sc-recientes]');
+      caja.replaceChildren(
+        ...leerRecientes().map((c) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.title = c.toUpperCase();
+          b.setAttribute('aria-label', `Usar ${c.toUpperCase()}`);
+          b.className = 'aspect-square cursor-pointer rounded-md border border-white/10 transition hover:scale-110 focus-visible:outline-2 focus-visible:outline-brand-ring';
+          b.style.background = c;
+          b.addEventListener('click', () => {
+            [h, s, v] = hexAHsv(c);
+            pintar(true);
+          });
+          return b;
+        }),
+      );
+    }
+    function guardarReciente(hex: string) {
+      const lista = [hex, ...leerRecientes().filter((c) => c !== hex)].slice(0, MAX);
+      localStorage.setItem(CLAVE, JSON.stringify(lista));
+    }
+
+    // Rueda: arrastrar o hacer clic.
+    function desdePuntero(e: PointerEvent) {
+      const r = rueda.getBoundingClientRect();
+      const radio = r.width / 2;
+      const dx = e.clientX - r.left - radio;
+      const dy = e.clientY - r.top - radio;
+      const ang = (Math.atan2(dx, -dy) * 180) / Math.PI;
+      h = (ang - 90 + 720) % 360;
+      s = Math.min(1, Math.hypot(dx, dy) / radio);
+      pintar(true);
+    }
+    rueda.addEventListener('pointerdown', (e) => {
+      rueda.setPointerCapture(e.pointerId);
+      desdePuntero(e);
+      const mover = (ev: PointerEvent) => desdePuntero(ev);
+      rueda.addEventListener('pointermove', mover);
+      rueda.addEventListener('pointerup', () => rueda.removeEventListener('pointermove', mover), { once: true });
+    });
+    rueda.addEventListener('keydown', (e) => {
+      const paso = e.shiftKey ? 15 : 5;
+      if (e.key === 'ArrowLeft') h = (h - paso + 360) % 360;
+      else if (e.key === 'ArrowRight') h = (h + paso) % 360;
+      else if (e.key === 'ArrowUp') s = Math.min(1, s + paso / 100);
+      else if (e.key === 'ArrowDown') s = Math.max(0, s - paso / 100);
+      else return;
+      e.preventDefault();
+      pintar(true);
+    });
+    brillo.addEventListener('input', () => {
+      v = Number(brillo.value) / 100;
+      pintar(true);
+    });
+
+    // Cuentagotas (Chrome y Edge).
+    const Cuentagotas = (window as unknown as { EyeDropper?: new () => { open: () => Promise<{ sRGBHex: string }> } }).EyeDropper;
+    if (Cuentagotas) {
+      const b = $('[data-sc-cuentagotas]');
+      b.hidden = false;
+      b.addEventListener('click', async () => {
+        try {
+          const { sRGBHex } = await new Cuentagotas().open();
+          [h, s, v] = hexAHsv(sRGBHex);
+          pintar(true);
+        } catch {
+          /* se canceló */
+        }
+      });
+    }
+
+    // Abrir / cerrar.
+    function cerrar(regresar = true) {
+      if (pop.hidden) return;
+      pop.hidden = true;
+      abrir.setAttribute('aria-expanded', 'false');
+      const hex = hsvAHex(h, s, v);
+      if (hex !== alAbrir) guardarReciente(hex);
+      if (regresar) abrir.focus();
+    }
+    abrir.addEventListener('click', () => {
+      if (!pop.hidden) return cerrar();
+      alAbrir = hsvAHex(h, s, v);
+      pintarRecientes();
+      pop.hidden = false;
+      abrir.setAttribute('aria-expanded', 'true');
+      pintar(false);
+      rueda.focus();
+    });
+    document.addEventListener('pointerdown', (e) => !raiz.contains(e.target as Node) && cerrar(false));
+    raiz.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || pop.hidden) return;
+      e.preventDefault(); // que Esc cierre solo el selector, no el panel donde está
+      e.stopPropagation();
+      cerrar();
+    });
+
+    // Color puesto desde fuera (p. ej. al escribir el código HEX).
+    raiz.addEventListener('color:poner', (e) => {
+      [h, s, v] = hexAHsv((e as CustomEvent<string>).detail);
+      pintar(false);
+    });
+    pintar(false);
+  }
+</script>

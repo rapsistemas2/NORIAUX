@@ -11,9 +11,11 @@ interface Props {
   suffix?: string;
   placeholder?: string;
   class?: string;
+  /** Campo de dinero: pone "$" y comas mientras se escribe (ver lib/montos.ts) */
+  monto?: boolean;
 }
 
-const { label, name, value, type = 'text', inputmode, required = false, suffix, placeholder, class: className } = Astro.props;
+const { label, name, value, type = 'text', inputmode, required = false, suffix, placeholder, class: className, monto = false } = Astro.props;
 ---
 
 <label class:list={[labelClass, className]}>
@@ -28,6 +30,8 @@ const { label, name, value, type = 'text', inputmode, required = false, suffix, 
       inputmode={inputmode}
       placeholder={placeholder}
       required={required}
+      data-monto={monto ? '' : undefined}
+      autocomplete={monto ? 'off' : undefined}
     />
     {suffix && <span aria-hidden="true" class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-[0.8125rem] text-muted">{suffix}</span>}
   </span>

@@ -4,7 +4,18 @@ export interface EstrategiaAgregada {
   id: number;
   k: string;
   label: string;
-  base: string; // 'Subtotal' | 'Total'
+  base: string; // 'Subtotal' | 'Total' | 'Monto específico'
+  /** Solo Eleven. `tiene`: tarjetas que el cliente ya tenía (de su alta); `cantidad`: tarjetas nuevas a emitir
+   *  (0 = usa las que ya tiene); `costo`: cargo único por tarjeta. */
+  tarjetas?: { tiene: number | boolean; cantidad: number; costo: number };
+  /** Opción elegida en estrategias con varias (p. ej. Efectivo: 'proveedor' / 'bancarizacion') */
+  variante?: string;
+  varianteLabel?: string;
+  /** Solo con base 'Monto específico': el monto sobre el que se aplica el porcentaje */
+  montoEspecifico?: number;
+  /** Ya no se captura (el monto base de Sobrenómina es el total de ingresos). Solo lo traen órdenes guardadas
+   *  antes, donde aquí venía el monto específico. */
+  montoBase?: number;
   empresa: string;
   pct: number;
 }
@@ -119,6 +130,14 @@ export function loadOrden(): Orden | null {
 
 export function saveOrden(o: Orden) {
   localStorage.setItem(KEY, JSON.stringify(o));
+  // Avisa a los componentes que muestran datos de la orden (p. ej. NumerosOrden) para que se actualicen.
+  dispatchEvent(new CustomEvent('orden:guardada', { detail: o }));
+}
+
+/** Saldo del retorno que aún no se dispersa (paso 5): retorno − dispersiones de retorno ya vinculadas. */
+export function saldoRestanteCliente(o: Orden): number {
+  const dispersado = (o.partesDispersion ?? []).filter((p) => p.tipo === 'retorno' && p.vinculada).reduce((a, p) => a + p.centavos, 0) / 100;
+  return retornoCliente(o) - dispersado;
 }
 
 /** Orden de ejemplo para abrir un paso directamente sin pasar por el anterior. */
@@ -166,9 +185,12 @@ export const money = (n: number, moneda = 'MXN') => {
   }
 };
 
-/** Comisión de una estrategia sobre un monto total (Subtotal = sin IVA). */
-export const comisionDe = (e: { base: string; pct: number }, total: number) =>
-  ((e.base === 'Subtotal' ? total / (1 + IVA) : total) * e.pct) / 100;
+/** Comisión de una estrategia: Subtotal = depósito sin IVA, Total = depósito, Monto específico = su propio monto. */
+export const comisionDe = (e: { base: string; pct: number; montoEspecifico?: number; montoBase?: number }, total: number) => {
+  const especifico = e.montoEspecifico ?? e.montoBase ?? 0; // montoBase: órdenes guardadas antes del cambio
+  const base = e.base === 'Monto específico' ? especifico : e.base === 'Subtotal' ? total / (1 + IVA) : total;
+  return (base * e.pct) / 100;
+};
 
 export const comisionTotal = (o: Orden, total: number) => o.estrategias.reduce((a, e) => a + comisionDe(e, total), 0);
 

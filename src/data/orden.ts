@@ -2,8 +2,8 @@ import type { IconName } from '../components/Icon.astro';
 
 /** `href` solo en los pasos que ya tienen página. */
 export const pasos: { label: string; href?: string }[] = [
-  { label: 'Datos, estrategias y origen', href: '/' },
-  { label: 'Ingresos', href: '/ingresos' },
+  { label: 'Datos, origen e ingresos', href: '/' },
+  { label: 'Estrategias', href: '/estrategias-orden' },
   { label: 'Comisiones', href: '/comisiones' },
   { label: 'Traslados', href: '/traslados' },
   { label: 'Dispersiones', href: '/dispersiones' },
@@ -36,12 +36,22 @@ export const estrategias: Estrategia[] = [
   { id: 'sincruce', label: 'Sin cruce', icon: 'arrow-up-right', color: 'text-s-sincruce' },
 ];
 
-export const clientes = ['360 CONFORT', '[OTRO CLIENTE]'];
+/** Quién registra la orden. Datos de ejemplo hasta que haya inicio de sesión. */
+export const sesion = { ejecutivo: 'Frank Operación', registradoPor: 'Paola Felix' };
+
+export const clientes = ['360 CONFORT', 'COMERCIAL NORTEÑA', '[OTRO CLIENTE]'];
+
+/** Datos que vienen del alta del cliente (de ejemplo). `tarjetasEleven`: tarjetas que ya tiene emitidas. */
+export const datosCliente: Record<string, { tarjetasEleven: number }> = {
+  '360 CONFORT': { tarjetasEleven: 4 },
+  'COMERCIAL NORTEÑA': { tarjetasEleven: 0 },
+};
 export const tiposOperacion = ['Comisión', '[OTRO TIPO]'];
 export const monedas = ['MXN', 'USD'];
 export const empresas = ['Merek Constructora', 'Grupo Río', 'Kuspit'];
 export const cuentasOrigen = ['[BANCO] · [CUENTA 1]', '[BANCO] · [CUENTA 2]'];
-export const basesCalculo = ['Subtotal', 'Total'];
+/** Subtotal = depósito sin IVA; Total = depósito con IVA; Monto específico = un monto capturado a mano. */
+export const basesCalculo = ['Subtotal', 'Total', 'Monto específico'];
 
 export const canalesCobro = ['Transferencia', 'Efectivo', 'Cheque'];
 

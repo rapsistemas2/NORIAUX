@@ -169,6 +169,7 @@ const scrollList = 'overflow-y-auto overscroll-contain [scrollbar-color:#3a4763_
                     type="text"
                     inputmode="decimal"
                     data-amount-input
+                    data-monto="sin-signo"
                     class="h-10 w-full rounded-lg border border-sky/50 bg-sky-bg/50 pr-2.5 pl-6 text-right text-base font-bold text-white tabular-nums outline-none hover:border-sky focus:border-sky focus:ring-3 focus:ring-sky/30"
                   />
                 </label>
@@ -326,6 +327,10 @@ const scrollList = 'overflow-y-auto overscroll-contain [scrollbar-color:#3a4763_
 </Layout>
 
 <script>
+  import { ordenSinDispersiones } from '../lib/catalogo';
+  import { loadOrden as cargarOrden } from '../lib/orden';
+  // Con Sin cruce la orden no lleva dispersiones: se pasa directo a Aprobación.
+  if (ordenSinDispersiones(cargarOrden())) location.replace('/aprobacion');
   import { q, qa, fillHeader, toast, setReady, setText, salir } from '../lib/ui';
   import { loadOrden, saveOrden, ordenEjemplo, money, retornoCliente, saldoFinalTraslados, type ParteDispersion } from '../lib/orden';
   import { beneficiarios as catalogo, dispersionesDef } from '../data/orden';

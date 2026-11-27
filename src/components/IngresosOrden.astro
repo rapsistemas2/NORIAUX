@@ -1,0 +1,331 @@
+---
+/**
+ * Ingresos de la orden (dentro del Paso 1): indicadores, tabla y botón para registrar.
+ * El panel lateral para agregar ingresos vive en IngresosDrawer.astro (va fuera del acordeón,
+ * porque un <dialog> dentro de una sección cerrada no se puede mostrar).
+ * La página es dueña de guardar la orden: este componente avisa los cambios con el evento
+ * `ingresos:cambio` y escucha `orden:moneda` para mostrar la moneda correcta.
+ */
+import Button from './Button.astro';
+import Icon from './Icon.astro';
+
+const th = 'px-3 py-3 text-left text-xs font-medium whitespace-nowrap text-fg-2';
+---
+
+<div class="flex flex-col gap-4">
+  <div class="flex flex-col gap-4">
+    <!-- Indicadores y botón en una sola línea cuando hay espacio (según el ancho de la sección, no de la pantalla) -->
+    <div class="@container">
+    <div class="flex flex-col gap-3 @3xl:flex-row @3xl:items-center">
+    <div class="grid flex-1 grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1.25fr)_minmax(0,0.75fr)_minmax(0,1.25fr)] *:animate-rise *:nth-2:[animation-delay:70ms] *:nth-3:[animation-delay:140ms] *:nth-4:[animation-delay:210ms] *:nth-5:[animation-delay:280ms] *:nth-6:[animation-delay:350ms]">
+      <div class="flex items-center gap-3.5 rounded-xl border border-brand bg-brand-tint p-3">
+        <span class="grid size-10 shrink-0 place-items-center rounded-lg bg-chip"><Icon name="list" size={20} strokeWidth={1.6} /></span>
+        <div class="min-w-0">
+          <p class="m-0 text-xs text-fg-2">Total de ingresos</p>
+          <p data-ing-total class="m-0 truncate text-lg font-bold text-brand-soft sm:text-xl">$0.00 MXN</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-3.5 rounded-xl border border-line bg-card p-3">
+        <span class="grid size-10 shrink-0 place-items-center rounded-lg bg-chip"><Icon name="list" size={20} strokeWidth={1.6} /></span>
+        <div class="min-w-0">
+          <p class="m-0 text-xs text-fg-2">Ingresos registrados</p>
+          <p data-ing-count class="m-0 text-lg font-bold sm:text-xl">0</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-3.5 rounded-xl border border-ok bg-ok-tint p-3">
+        <span class="grid size-10 shrink-0 place-items-center rounded-lg bg-chip"><Icon name="check" size={20} strokeWidth={2} /></span>
+        <div class="min-w-0">
+          <p class="m-0 text-xs text-fg-2">Monto conciliado</p>
+          <p data-ing-conciliado class="m-0 truncate text-lg font-bold text-ok-fg sm:text-xl">$0.00 MXN</p>
+        </div>
+      </div>
+    </div>
+    <Button data-open-drawer class="w-full shrink-0 @3xl:w-auto @3xl:self-stretch"><Icon name="plus" size={14} strokeWidth={2.4} />Registrar ingreso</Button>
+    </div>
+    </div>
+
+    <!-- Tabla -->
+    <div class="overflow-x-auto rounded-xl border border-line">
+      <table class="w-full min-w-170 border-collapse text-[0.8125rem]">
+        <thead class="bg-chip/60">
+          <tr>
+            <th scope="col" class={th}>#</th>
+            <th scope="col" class={th}>Tipo de ingreso</th>
+            <th scope="col" class={th}>Banco emisor</th>
+            <th scope="col" class={th}>Fecha</th>
+            <th scope="col" class:list={[th, 'text-right']}>Monto</th>
+            <th scope="col" class={th}>Comprobante</th>
+            <th scope="col" class={th}>Estado</th>
+            <th scope="col" class={th}><span class="sr-only">Acciones</span></th>
+          </tr>
+        </thead>
+        <tbody data-ingresos></tbody>
+      </table>
+      <p data-ingresos-empty class="m-0 px-4 py-8 text-center text-[0.8125rem] text-muted">
+        Aún no hay ingresos registrados. Usa “Registrar ingreso” para agregar el primero.
+      </p>
+    </div>
+    <template data-ingreso-tpl>
+      <tr class="border-t border-line-soft">
+        <td data-c="n" class="px-3 py-1 text-fg-2"></td>
+        <td class="px-3 py-1">
+          <span class="flex items-center gap-2.5 whitespace-nowrap"><Icon name="arrows" size={16} class="shrink-0 text-muted" /><span data-c="tipo"></span></span>
+        </td>
+        <td data-c="banco" class="px-3 py-1 whitespace-nowrap"></td>
+        <td data-c="fecha" class="px-3 py-1 whitespace-nowrap tabular-nums"></td>
+        <td data-c="monto" class="px-3 py-1 text-right font-bold whitespace-nowrap tabular-nums"></td>
+        <td class="px-3 py-1">
+          <span class="inline-flex max-w-40 items-center gap-1.5 rounded-lg border border-line-strong px-2.5 py-1 text-xs">
+            <Icon name="file" size={13} class="shrink-0" /><span data-c="comprobante" class="truncate"></span>
+          </span>
+        </td>
+        <td class="px-3 py-1">
+          <span data-c="estado" class="inline-block rounded-md bg-ok-bg px-2.5 py-1 text-xs text-ok-fg"></span>
+        </td>
+        <td class="py-1 pr-1 text-right">
+          <button type="button" data-c="remove" aria-label="Eliminar ingreso" class="grid size-11 cursor-pointer place-items-center rounded-md text-muted hover:bg-chip hover:text-fg"><Icon name="trash" size={16} strokeWidth={1.8} /></button>
+        </td>
+      </tr>
+    </template>
+  </div>
+</div>
+
+<script>
+  import { q, toast, setText, salir, animar } from '../lib/ui';
+  import { confirmar } from '../lib/confirmar';
+  import { loadOrden, money, toNum, fechaCorta, type Ingreso } from '../lib/orden';
+  import { tiposIngreso } from '../data/orden';
+
+  const MAX_BYTES = 10 * 1024 * 1024;
+  const guardada = loadOrden();
+  let ingresos: Ingreso[] = structuredClone(guardada?.ingresos ?? []);
+  let moneda = guardada?.moneda ?? 'MXN';
+  const pending: Ingreso[] = [];
+  let seq = Math.max(0, ...ingresos.map((i) => i.id)) + 1;
+
+  const fmt = (n: number) => money(n, moneda);
+  const fmtCode = (n: number) => `${fmt(n)} ${moneda}`;
+
+  // ---------- Tabla ----------
+  const tbody = q('[data-ingresos]');
+  const rowTpl = q<HTMLTemplateElement>('[data-ingreso-tpl]');
+
+  // Ids ya dibujados: solo los ingresos nuevos entran con animación.
+  let filasVistas = new Set<number>(ingresos.map((x) => x.id));
+  let pendVistos = new Set<number>();
+
+  function render(avisar = true) {
+    let retraso = 0;
+    tbody.replaceChildren(
+      ...ingresos.map((ing, i) => {
+        const tr = rowTpl.content.firstElementChild!.cloneNode(true) as HTMLElement;
+        if (!filasVistas.has(ing.id)) {
+          tr.classList.add('animate-rise');
+          tr.style.animationDelay = `${Math.min(retraso, 300)}ms`;
+          retraso += 70;
+        }
+        const c = (k: string) => q(`[data-c="${k}"]`, tr);
+        c('n').textContent = String(i + 1);
+        c('tipo').textContent = ing.tipoCorto;
+        c('banco').textContent = ing.banco;
+        c('fecha').textContent = fechaCorta(ing.fecha);
+        c('monto').textContent = fmt(ing.monto);
+        c('comprobante').textContent = ing.comprobante;
+        c('comprobante').title = ing.comprobante;
+        c('estado').textContent = ing.estado;
+        c('remove').addEventListener('click', async () => {
+          const ok = await confirmar({
+            titulo: '¿Eliminar este ingreso?',
+            mensaje: 'Se quitará de la orden y dejará de contar en el total depositado.',
+            aceptar: 'Eliminar ingreso',
+            detalle: [
+              ['Tipo', ing.tipoCorto],
+              ['Banco emisor', ing.banco],
+              ['Fecha', fechaCorta(ing.fecha)],
+              ['Monto', fmtCode(ing.monto)],
+            ],
+          });
+          if (!ok) return;
+          salir(tr, () => {
+            ingresos = ingresos.filter((x) => x.id !== ing.id);
+            render();
+          });
+        });
+        return tr;
+      }),
+    );
+    filasVistas = new Set(ingresos.map((x) => x.id));
+    q('[data-ingresos-empty]').hidden = ingresos.length > 0;
+
+    const deposito = ingresos.reduce((a, i) => a + i.monto, 0);
+    setText(q('[data-ing-total]'), fmtCode(deposito));
+    setText(q('[data-ing-count]'), String(ingresos.length));
+    setText(q('[data-ing-conciliado]'), fmtCode(deposito));
+
+    if (avisar) dispatchEvent(new CustomEvent('ingresos:cambio', { detail: structuredClone(ingresos) }));
+  }
+
+  addEventListener('orden:moneda', (e) => {
+    const m = (e as CustomEvent<string>).detail;
+    if (m === moneda) return;
+    moneda = m;
+    render(false);
+    renderPending();
+  });
+
+  // ---------- Panel para agregar ----------
+  const drawer = q<HTMLDialogElement>('[data-drawer]');
+  const form = q<HTMLFormElement>('[data-form="ingreso"]');
+  const f = <T extends HTMLInputElement | HTMLSelectElement = HTMLInputElement>(name: string) => form.elements.namedItem(name) as T;
+  const fileInput = f('comprobante');
+  const tipoSelect = f<HTMLSelectElement>('tipo');
+  const errorEl = q('[data-error]', form);
+  let keptFileName = ''; // al editar, conserva el archivo ya elegido
+
+  const tipoInfo = () => tiposIngreso.find((t) => t.value === tipoSelect.value) ?? tiposIngreso[0];
+  tipoSelect.addEventListener('change', () => (q('[data-comprobante-label]').textContent = tipoInfo().comprobante));
+
+  fileInput.addEventListener('change', () => {
+    const file = fileInput.files?.[0];
+    keptFileName = '';
+    q('[data-file-name]').textContent = file ? file.name : 'Seleccionar archivo…';
+  });
+
+  q('[data-open-drawer]').addEventListener('click', () => {
+    if (!f('fecha').value) f('fecha').value = new Date().toISOString().slice(0, 10);
+    drawer.showModal();
+  });
+  q('[data-close-drawer]').addEventListener('click', () => drawer.close());
+  drawer.addEventListener('click', (e) => e.target === drawer && drawer.close());
+
+  function resetForm() {
+    const fecha = f('fecha').value;
+    form.reset();
+    f('fecha').value = fecha;
+    keptFileName = '';
+    q('[data-file-name]').textContent = 'Seleccionar archivo…';
+    q('[data-comprobante-label]').textContent = tipoInfo().comprobante;
+    q('[data-ing-add-label]').textContent = 'Agregar a la lista';
+  }
+
+  /** Valida el formulario y devuelve el ingreso, o null (y muestra qué falta). */
+  function leerFormulario(): Ingreso | null {
+    const monto = toNum(f('monto').value);
+    const file = fileInput.files?.[0];
+    const errors: string[] = [];
+    if (!(monto > 0)) errors.push('el monto');
+    if (!f('banco').value) errors.push('el banco emisor');
+    if (!f('fecha').value) errors.push('la fecha');
+    if (!file && !keptFileName) errors.push('el comprobante');
+    let msg = errors.length ? `Falta ${errors.join(', ')}.` : '';
+    if (file && file.size > MAX_BYTES) msg = 'El comprobante pesa más de 10 MB.';
+    errorEl.textContent = msg;
+    errorEl.hidden = !msg;
+    if (msg) {
+      animar(errorEl, 'animate-shake');
+      return null;
+    }
+    return {
+      id: seq++,
+      tipo: tipoSelect.value,
+      tipoCorto: tipoInfo().corto,
+      banco: f('banco').value,
+      referencia: f('referencia').value.trim(),
+      fecha: f('fecha').value,
+      monto,
+      comprobante: file?.name ?? keptFileName,
+      estado: 'Registrado',
+    };
+  }
+
+  // "Agregar a la lista": para registrar varios y guardarlos juntos.
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const ing = leerFormulario();
+    if (!ing) return;
+    pending.push(ing);
+    resetForm();
+    renderPending();
+    f<HTMLSelectElement>('tipo').focus();
+  });
+
+  // "Agregar ingreso": si es uno solo, se guarda directo sin pasar por la lista.
+  q('[data-save-directo]').addEventListener('click', () => {
+    const ing = leerFormulario();
+    if (!ing) return;
+    ingresos.push(ing);
+    resetForm();
+    drawer.close();
+    render();
+    toast('Ingreso registrado');
+  });
+
+  const pendingList = q('[data-pending]');
+  const pendingTpl = q<HTMLTemplateElement>('[data-pending-tpl]');
+
+  function renderPending() {
+    pendingList.replaceChildren(
+      ...pending.map((p, i) => {
+        const li = pendingTpl.content.firstElementChild!.cloneNode(true) as HTMLElement;
+        if (!pendVistos.has(p.id)) li.classList.add('animate-rise');
+        const c = (k: string) => q(`[data-p="${k}"]`, li);
+        c('n').textContent = String(i + 1);
+        c('tipo').textContent = p.tipoCorto;
+        c('meta').textContent = [p.banco, p.referencia].filter(Boolean).join(' · ');
+        c('monto').textContent = fmt(p.monto);
+        c('edit').addEventListener('click', () => {
+          pending.splice(pending.indexOf(p), 1);
+          tipoSelect.value = p.tipo;
+          f('monto').value = p.monto.toFixed(2);
+          f('banco').value = p.banco;
+          f('referencia').value = p.referencia;
+          f('fecha').value = p.fecha;
+          fileInput.value = '';
+          keptFileName = p.comprobante;
+          q('[data-file-name]').textContent = p.comprobante;
+          q('[data-comprobante-label]').textContent = tipoInfo().comprobante;
+          q('[data-ing-add-label]').textContent = 'Actualizar en la lista';
+          renderPending();
+          f('monto').focus();
+        });
+        c('remove').addEventListener('click', () =>
+          salir(li, () => {
+            pending.splice(pending.indexOf(p), 1);
+            renderPending();
+          }),
+        );
+        return li;
+      }),
+    );
+    pendVistos = new Set(pending.map((x) => x.id));
+    const n = pending.length;
+    for (const sel of ['[data-pending-count]', '[data-pending-count2]', '[data-pending-count3]']) q(sel).textContent = String(n);
+    q('[data-pending-empty]').hidden = n > 0;
+    setText(q('[data-pending-total]'), fmtCode(pending.reduce((a, p) => a + p.monto, 0)));
+    // Con la lista vacía el botón verde guarda directo el formulario; con lista, guarda la lista.
+    q('[data-save-pending]').hidden = n === 0;
+    q('[data-save-directo]').hidden = n > 0;
+    q('[data-pending-resumen]').hidden = n === 0;
+  }
+
+  const pendingBox = q('[data-pending-box]');
+  q('[data-pending-toggle]').addEventListener('click', (e) => {
+    const open = pendingBox.dataset.open !== 'true';
+    pendingBox.dataset.open = String(open);
+    (e.currentTarget as HTMLElement).setAttribute('aria-expanded', String(open));
+    q('[data-pending-body]').hidden = !open;
+  });
+
+  q('[data-save-pending]').addEventListener('click', () => {
+    const n = pending.length;
+    ingresos.push(...pending.splice(0));
+    renderPending();
+    resetForm();
+    drawer.close();
+    render();
+    toast(`${n} ingreso${n === 1 ? '' : 's'} registrado${n === 1 ? '' : 's'}`);
+  });
+
+  render();
+  renderPending();
+</script>

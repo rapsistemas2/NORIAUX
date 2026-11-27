@@ -1,0 +1,36 @@
+---
+/**
+ * Modal de confirmación con el diseño de la app (reemplaza al confirm() del navegador).
+ * Va una sola vez en el Layout; se usa desde cualquier script con `confirmar()` de lib/confirmar.ts.
+ */
+import Button from './Button.astro';
+import Icon from './Icon.astro';
+---
+
+<dialog
+  data-confirmar
+  aria-labelledby="confirmar-titulo"
+  aria-describedby="confirmar-mensaje"
+  class="m-auto w-[min(28rem,calc(100%-2rem))] scale-95 rounded-2xl border border-line-strong bg-linear-to-b from-panel-hi to-panel p-0 text-fg opacity-0 shadow-2xl shadow-black/60 transition-all transition-discrete duration-200 backdrop:bg-black/0 backdrop:transition-all backdrop:transition-discrete backdrop:duration-200 open:scale-100 open:opacity-100 open:backdrop:bg-black/60 starting:open:scale-95 starting:open:opacity-0 starting:open:backdrop:bg-black/0 motion-reduce:transition-none"
+>
+  <div data-tono="peligro" class="group flex flex-col gap-5 p-5 sm:p-6">
+    <div class="flex items-start gap-4">
+      <span class="grid size-12 shrink-0 place-items-center rounded-xl group-data-[tono=peligro]:bg-red-500/15 group-data-[tono=peligro]:text-red-400 group-data-[tono=normal]:bg-brand-tint group-data-[tono=normal]:text-brand-soft">
+        <span class="hidden group-data-[tono=peligro]:block"><Icon name="trash" size={24} strokeWidth={1.8} /></span>
+        <span class="hidden group-data-[tono=normal]:block"><Icon name="check-square" size={24} strokeWidth={1.8} /></span>
+      </span>
+      <div class="min-w-0 flex-1 pt-0.5">
+        <h2 id="confirmar-titulo" data-confirmar-titulo class="m-0 text-lg font-bold"></h2>
+        <p id="confirmar-mensaje" data-confirmar-mensaje class="m-0 mt-1 text-sm text-fg-2"></p>
+      </div>
+    </div>
+
+    <!-- Datos de lo que se va a afectar (opcional) -->
+    <dl data-confirmar-detalle hidden class="m-0 flex flex-col gap-2 rounded-xl border border-line bg-well px-4 py-3 text-[0.8125rem]"></dl>
+
+    <div class="flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end">
+      <Button variant="outline" data-confirmar-no class="w-full sm:w-auto">Cancelar</Button>
+      <Button data-confirmar-si class="w-full sm:w-auto sm:px-6 group-data-[tono=peligro]:bg-red-600 group-data-[tono=peligro]:hover:bg-red-700"></Button>
+    </div>
+  </div>
+</dialog>

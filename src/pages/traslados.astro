@@ -130,7 +130,7 @@ const badge =
         <form data-form="traslado" novalidate class="flex flex-col gap-4 px-4 pt-3 pb-5 sm:px-5">
           <SelectField label="Empresa" name="empresa" options={empresas} placeholder="Seleccionar empresa…" required />
           <div class="grid grid-cols-2 gap-3">
-            <TextField label="Monto a trasladar" name="monto" inputmode="decimal" required />
+            <TextField label="Monto a trasladar" name="monto" inputmode="decimal" required monto />
             <TextField label="Comisión de paso" name="comisionPct" inputmode="decimal" suffix="%" value="0.43" required />
           </div>
           <div class="grid grid-cols-2 divide-x divide-line-strong rounded-xl border border-info-line bg-info-bg py-3">
@@ -158,6 +158,7 @@ const badge =
 
 <script>
   import { q, qa, fillHeader, toast, setReady } from '../lib/ui';
+  import { ordenSinDispersiones } from '../lib/catalogo';
   import { loadOrden, saveOrden, ordenEjemplo, money, toNum, totalDeposito, saldoNeto, type NodoTraslado, type Traslado } from '../lib/orden';
 
   const NOMBRES: Record<NodoTraslado, string> = {
@@ -242,7 +243,7 @@ const badge =
   const f = <T extends HTMLInputElement | HTMLSelectElement = HTMLInputElement>(name: string) => form.elements.namedItem(name) as T;
   const errorEl = q('[data-error]', form);
 
-  const fmtInput = (n: number) => '$ ' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const fmtInput = (n: number) => '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
   function calc() {
     const monto = toNum(f('monto').value);
@@ -293,7 +294,7 @@ const badge =
           location.href = '/dispersiones';
         } else toast('Primero configura las empresas; luego sigue Dispersiones.');
       }
-      else toast('El ingreso viene del paso 2.');
+      else toast('El ingreso viene del paso 1.');
     });
   }
   q('[data-close-panel]').addEventListener('click', closePanel);
@@ -342,9 +343,19 @@ const badge =
     saveOrden(orden);
     toast('Borrador guardado');
   });
+  // Sin cruce: no hay dispersiones, así que se pasa directo a Aprobación y se oculta ese nodo.
+  const sinDispersiones = ordenSinDispersiones(orden);
+  const siguientePaso = sinDispersiones ? '/aprobacion' : '/dispersiones';
+  if (sinDispersiones) {
+    q('[data-node="dispersiones"]').hidden = true;
+    q('[data-edge-disp]').setAttribute('hidden', '');
+    const boton = q('[data-continue]');
+    const texto = [...boton.childNodes].find((n) => n.nodeType === Node.TEXT_NODE && n.textContent!.trim());
+    if (texto) texto.textContent = 'Continuar a aprobación';
+  }
   q('[data-continue]').addEventListener('click', () => {
     saveOrden(orden);
-    location.href = '/dispersiones';
+    location.href = siguientePaso;
   });
 
   // ---------- Escalado del diagrama ----------

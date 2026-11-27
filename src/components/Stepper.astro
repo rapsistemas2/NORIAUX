@@ -30,7 +30,7 @@ const { current } = Astro.props;
       return (
         <>
           {i > 0 && <li aria-hidden="true" class:list={['h-px min-w-4 flex-1 basis-6', n <= current ? 'bg-brand' : 'bg-line-strong']} />}
-          <li aria-current={active ? 'step' : undefined} class:list={['flex shrink-0 py-1.5', active && 'border-b-2 border-brand']}>
+          <li data-paso-href={p.href} aria-current={active ? 'step' : undefined} class:list={['flex shrink-0 py-1.5', active && 'border-b-2 border-brand']}>
             {done && p.href ? (
               <a href={p.href} class="flex items-center gap-2.5 rounded-md no-underline hover:opacity-90">{inner}</a>
             ) : (
@@ -44,6 +44,51 @@ const { current } = Astro.props;
 </ol>
 
 <script>
+  import { loadOrden, type Orden } from '../lib/orden';
+  import { animar } from '../lib/ui';
+  import { ordenSinDispersiones } from '../lib/catalogo';
+
+  // Si la orden lleva solo estrategias sin dispersiones (Sin cruce), el paso de Dispersiones no aplica.
+  // Se revisa al abrir la página y cada vez que se guarda la orden (p. ej. al agregar otra estrategia en el paso 2).
+  const pasoDisp = document.querySelector<HTMLElement>('[aria-label="Pasos de la orden"] [data-paso-href="/dispersiones"]');
+  const original = pasoDisp?.innerHTML ?? '';
+  function marcarDispersiones(o: Orden | null, animado = false) {
+    if (!pasoDisp) return;
+    const noAplica = ordenSinDispersiones(o);
+    if (noAplica === (pasoDisp.dataset.noAplica === 'true')) return;
+    pasoDisp.dataset.noAplica = String(noAplica);
+    pasoDisp.innerHTML = original; // vuelve a su estado normal (con enlace si ya se completó)
+    pasoDisp.classList.toggle('items-center', noAplica);
+    if (!noAplica) {
+      // Se reactiva: el paso "rebota" y destella.
+      if (animado) {
+        animar(pasoDisp, 'animate-pop');
+        animar(pasoDisp.querySelector('a, span > span:last-child, span'), 'animate-flash');
+      }
+      return;
+    }
+    const contenido = pasoDisp.querySelector('a, span')!;
+    const span = document.createElement('span');
+    span.className = 'flex items-center gap-2.5 opacity-45 transition-opacity duration-500';
+    span.title = 'No aplica: la orden lleva solo la estrategia Sin cruce';
+    span.append(...contenido.childNodes);
+    contenido.replaceWith(span);
+    span.lastElementChild?.classList.add('line-through');
+    const nota = document.createElement('span');
+    nota.className = 'ml-2 rounded-full border border-line-strong px-2 py-0.5 text-[0.6875rem] text-muted';
+    nota.textContent = 'No aplica';
+    pasoDisp.append(nota);
+    if (animado) {
+      // Se desactiva: el paso se apaga poco a poco y la etiqueta aparece con un pequeño sacudón.
+      span.style.opacity = '1';
+      requestAnimationFrame(() => requestAnimationFrame(() => (span.style.opacity = '')));
+      animar(nota, 'animate-pop');
+      nota.addEventListener('animationend', () => animar(nota, 'animate-shake'), { once: true });
+    }
+  }
+  marcarDispersiones(loadOrden());
+  addEventListener('orden:guardada', (e) => marcarDispersiones((e as CustomEvent<Orden>).detail, true));
+
   // En pantallas angostas, muestra el paso actual dentro de la barra deslizable.
   const actual = document.querySelector<HTMLElement>('[aria-label="Pasos de la orden"] [aria-current="step"]');
   const barra = actual?.closest('ol');

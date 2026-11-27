@@ -1,0 +1,98 @@
+---
+/** Panel lateral para registrar ingresos (su lógica está en IngresosOrden.astro). */
+import TextField from './TextField.astro';
+import SelectField from './SelectField.astro';
+import Button from './Button.astro';
+import Icon from './Icon.astro';
+import { fieldClass, labelClass } from './field';
+import { tiposIngreso, bancos } from '../data/orden';
+---
+
+<!-- Drawer: Agregar ingresos (entra desde la derecha) -->
+<dialog
+  data-drawer
+  aria-labelledby="drawer-title"
+  class="fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-full max-w-140 translate-x-full overflow-hidden border-0 bg-transparent p-0 text-fg transition-all transition-discrete duration-300 ease-out open:translate-x-0 starting:open:translate-x-full backdrop:bg-black/0 backdrop:transition-all backdrop:transition-discrete backdrop:duration-300 open:backdrop:bg-black/55 starting:open:backdrop:bg-black/0 motion-reduce:transition-none"
+>
+  <div class="flex h-full flex-col border-line-strong bg-linear-to-b from-panel-hi to-ink shadow-2xl shadow-black/60 sm:rounded-l-2xl sm:border-y sm:border-l">
+    <div class="flex items-start gap-4 px-5 pt-5 pb-4 sm:px-6">
+      <span class="grid size-12 shrink-0 place-items-center rounded-lg bg-chip"><Icon name="list" size={24} strokeWidth={1.6} /></span>
+      <div class="min-w-0 flex-1">
+        <h2 id="drawer-title" class="m-0 text-xl font-bold">Agregar ingresos</h2>
+        <p class="m-0 text-[0.8125rem] text-muted">Registra uno o varios ingresos y guárdalos en conjunto.</p>
+      </div>
+      <button type="button" data-close-drawer aria-label="Cerrar" class="grid size-11 shrink-0 cursor-pointer place-items-center rounded-lg border border-red-500/50 bg-red-500/15 text-red-400 transition hover:bg-red-500/30 hover:text-red-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-400">
+        <Icon name="x" size={20} strokeWidth={2.4} />
+      </button>
+    </div>
+
+    <div class="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 pb-4 sm:px-6">
+      <form id="ingreso-form" data-form="ingreso" novalidate class="flex flex-col gap-4">
+        <div class="grid grid-cols-1 gap-x-5 gap-y-3 rounded-xl border border-line bg-well p-4 sm:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+          <SelectField label="Tipo de ingreso" name="tipo" options={tiposIngreso.map((t) => t.value)} value={tiposIngreso[0].value} required />
+          <TextField label="Monto" name="monto" inputmode="decimal" placeholder="$0.00" required monto />
+          <SelectField label="Banco emisor" name="banco" options={bancos} placeholder="Seleccionar banco…" required class="sm:col-span-2" />
+          <TextField label="Clave de rastreo / Referencia" name="referencia" placeholder="SPEI123456789" class="sm:col-span-2" />
+          <TextField label="Fecha" name="fecha" type="date" required />
+          <div class={labelClass}>
+            <span><span data-comprobante-label>{tiposIngreso[0].comprobante}</span><span class="text-danger"> *</span></span>
+            <label class:list={[fieldClass, 'flex cursor-pointer items-center justify-center gap-2 focus-within:border-brand-ring focus-within:ring-3 focus-within:ring-brand-ring/25']}>
+              <Icon name="upload" size={16} strokeWidth={1.8} class="shrink-0" />
+              <span data-file-name class="truncate">Seleccionar archivo…</span>
+              <input type="file" name="comprobante" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" class="sr-only" />
+            </label>
+            <span class="text-center text-[0.6875rem] text-muted">PDF, JPG, PNG (máx. 10 MB)</span>
+          </div>
+          <p data-error hidden role="alert" class="animate-shake m-0 text-[0.8125rem] text-danger-fg sm:col-span-2"></p>
+        </div>
+      </form>
+
+      <!-- Por registrar -->
+      <section class="group rounded-xl border border-line bg-well" data-open="true" data-pending-box>
+        <h3 class="m-0">
+          <button type="button" data-pending-toggle aria-expanded="true" aria-controls="pending-list" class="flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 px-4 py-2.5 text-left text-[0.9375rem] font-bold">
+            <span>Ingresos por registrar (<span data-pending-count>0</span>)</span>
+            <Icon name="chevron-down" size={18} strokeWidth={2} class="transition-transform group-data-[open=true]:rotate-180" />
+          </button>
+        </h3>
+        <div id="pending-list" data-pending-body class="px-3 pb-3">
+          <p data-pending-empty class="m-0 rounded-lg border border-dashed border-line-strong px-4 py-3 text-[0.8125rem] text-muted">Si es un solo ingreso, presiona “Agregar ingreso”. Si son varios, usa “Agregar a la lista” con cada uno y guárdalos juntos al final.</p>
+          <ul data-pending class="m-0 flex list-none flex-col gap-2 p-0"></ul>
+        </div>
+      </section>
+      <template data-pending-tpl>
+        <li class="flex items-center gap-3 rounded-lg border border-line bg-card py-1.5 pr-1 pl-3">
+          <span data-p="n" class="grid size-7 shrink-0 place-items-center rounded-full bg-chip text-xs font-bold"></span>
+          <span class="grid size-9 shrink-0 place-items-center rounded-lg bg-[#1d3a5c]"><Icon name="arrows" size={18} /></span>
+          <span class="min-w-0 flex-1">
+            <span data-p="tipo" class="block truncate text-[0.8125rem] font-bold"></span>
+            <span data-p="meta" class="block truncate text-[0.6875rem] text-muted"></span>
+          </span>
+          <span data-p="monto" class="text-sm font-bold tabular-nums"></span>
+          <button type="button" data-p="edit" aria-label="Editar ingreso" class="grid size-11 shrink-0 cursor-pointer place-items-center rounded-md text-muted hover:bg-chip hover:text-fg"><Icon name="pencil" size={16} strokeWidth={1.8} /></button>
+          <button type="button" data-p="remove" aria-label="Quitar de la lista" class="grid size-11 shrink-0 cursor-pointer place-items-center rounded-md text-muted hover:bg-chip hover:text-fg"><Icon name="trash" size={16} strokeWidth={1.8} /></button>
+        </li>
+      </template>
+    </div>
+
+    <div class="flex flex-col gap-4 border-t border-line-soft px-5 py-4 sm:px-6">
+      <div data-pending-resumen hidden class="flex items-center justify-between gap-3">
+        <p class="m-0 text-base font-bold">Total a registrar (<span data-pending-count2>0</span>)</p>
+        <p data-pending-total class="m-0 text-xl font-bold text-ok-fg tabular-nums">$0.00 MXN</p>
+      </div>
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <!-- Para varios ingresos: se juntan en la lista y se guardan al final -->
+        <Button variant="outline" type="submit" form="ingreso-form" class="w-full sm:w-auto">
+          <Icon name="plus" size={16} strokeWidth={2.4} /><span data-ing-add-label>Agregar a la lista</span>
+        </Button>
+        <!-- Lista vacía: guarda directo el ingreso del formulario. Con lista: guarda todos los de la lista. -->
+        <Button variant="success" data-save-directo class="w-full sm:w-auto sm:px-8">
+          <Icon name="check" size={16} strokeWidth={2.4} />Agregar ingreso
+        </Button>
+        <Button variant="success" data-save-pending hidden class="w-full sm:w-auto sm:px-8">
+          <Icon name="check" size={16} strokeWidth={2.4} /><span>Guardar ingresos (<span data-pending-count3>0</span>)</span>
+        </Button>
+      </div>
+    </div>
+  </div>
+</dialog>

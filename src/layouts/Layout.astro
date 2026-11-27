@@ -1,6 +1,7 @@
 ---
 import '@fontsource-variable/inter';
 import '../styles/global.css';
+import ConfirmDialog from '../components/ConfirmDialog.astro';
 
 interface Props {
   title: string;
@@ -25,5 +26,9 @@ const { title, description } = Astro.props;
   </head>
   <body class="m-0 min-h-dvh bg-ink font-sans text-fg antialiased scheme-dark has-[dialog[open]]:overflow-hidden">
     <slot />
+    <ConfirmDialog />
+    <script>
+      import '../lib/montos'; // "$" y comas automáticos en los campos de dinero
+    </script>
   </body>
 </html>

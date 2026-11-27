@@ -1,0 +1,613 @@
+---
+/**
+ * Diagrama de un flujo, con el mismo aspecto que el de Traslados (paso 4).
+ * - Los pasos van en columna; si alguno es `destino`, queda arriba a la derecha y le llega la línea punteada.
+ * - Clic en un paso: panel para elegir qué empresas (o proveedores, bancos…) están disponibles.
+ * - Los pasos de la columna se arrastran desde su asa para cambiar el orden (o con flechas ↑ ↓).
+ * - Cualquier paso se puede quitar del flujo y volver a agregar desde la bandeja "Pasos quitados".
+ * La configuración se guarda en el navegador (localStorage).
+ * Medidas en px de diseño (1rem = 16px): nodos de 290 × 66, a 110 de distancia.
+ */
+import Icon from './Icon.astro';
+import Button from './Button.astro';
+import { catalogos, nombresCatalogo, grupoDe, type PasoFlujo } from '../data/estrategias';
+
+interface Props {
+  id: string;
+  pasos: PasoFlujo[];
+}
+
+const { id, pasos } = Astro.props;
+const conIndice = pasos.map((paso, i) => ({ paso, i }));
+const columna = conIndice.filter((p) => !p.paso.destino);
+const destino = conIndice.find((p) => p.paso.destino);
+
+const NODO = 290;
+const ALTO_NODO = 66;
+const SALTO = 110;
+const X_DESTINO = NODO + 70;
+const ANCHO = destino ? X_DESTINO + NODO : NODO;
+// Pasos de transición (p. ej. "Cambio de grupo"): un círculo morado centrado en la columna.
+const CIRCULO = 58;
+const DY_COMPACTO = (ALTO_NODO - CIRCULO) / 2; // las flechas tocan el borde del círculo
+const top = (i: number) => 20 + i * SALTO;
+const alto = (columna.length - 1) * SALTO + 110;
+/** Flecha entre el lugar i y el i+1, tocando el borde real de cada nodo. */
+const arista = (i: number) => {
+  const y1 = top(i) + (columna[i].paso.compacto ? ALTO_NODO - DY_COMPACTO : ALTO_NODO);
+  const y2 = top(i + 1) + (columna[i + 1].paso.compacto ? DY_COMPACTO : 0) - 6;
+  return `M${NODO / 2} ${y1} V${y2}`;
+};
+const rem = (px: number) => `${px / 16}rem`;
+const cx = (x: number) => x + NODO / 2;
+const yUltimo = top(columna.length - 1) + ALTO_NODO / 2;
+
+// Las medidas también viven en el script (NODO, ALTO_NODO, SALTO, X_DESTINO, CIRCULO): si cambian, cambiar ambos.
+// Nodos y marcas en gris; solo las flechas van en verde y animadas (el recorrido que hará el sistema).
+// El círculo de la esquina muestra cuántas opciones hay habilitadas.
+const badge =
+  'pointer-events-none absolute -top-3 -right-3 grid size-6 place-items-center rounded-full border-2 border-muted bg-ink text-[0.6875rem] font-bold text-white group-data-[opcional=true]:border-dashed group-data-[con=true]:border-solid group-data-[con=true]:border-brand-ring group-data-[con=true]:bg-brand';
+const nodo =
+  'group absolute rounded-xl border-2 border-line-strong bg-linear-to-b from-[#1a2438] to-card transition-[top,box-shadow,border-color] duration-200 data-[opcional=true]:border-dashed data-[sel=true]:border-brand-ring data-[sel=true]:ring-3 data-[sel=true]:ring-brand-ring/35 data-[arrastrando=true]:z-10 data-[arrastrando=true]:transition-none data-[arrastrando=true]:shadow-2xl data-[arrastrando=true]:shadow-black/70';
+const chico = 'min-h-9 cursor-pointer rounded-md px-2.5 text-[0.8125rem] font-medium text-brand-soft hover:bg-chip focus-visible:outline-2 focus-visible:outline-brand-ring';
+
+const m = (s: string) => `${id}-${s}`; // ids únicos por diagrama
+---
+
+<div data-diagrama={id} data-panel="closed" class="md:grid md:min-h-0 md:flex-1 md:grid-cols-[minmax(0,1fr)_20rem] md:grid-rows-[minmax(0,1fr)]">
+  <div class="min-w-0 md:flex md:min-h-0 md:flex-col">
+    <div class="flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-line-soft px-4 py-2.5 text-[0.8125rem] text-fg-2 sm:px-6">
+      <p class="m-0 flex items-center gap-2">
+        <Icon name="grip" size={16} class="shrink-0 text-muted" />
+        {columna.length > 1 ? 'Arrastra un paso para cambiar el orden. Haz clic en él para elegir sus opciones.' : 'Haz clic en un paso para elegir sus opciones.'}
+      </p>
+      <button type="button" data-restablecer hidden class={chico}>Restablecer flujo</button>
+    </div>
+
+    <div data-fit class="overflow-x-auto bg-[radial-gradient(#ffffff12_1px,transparent_1px)] md:min-h-0 md:flex-1 md:overflow-auto bg-size-[18px_18px] p-4 sm:p-6">
+      <div data-fit-box class="relative mx-auto" style={`width:${rem(ANCHO)};height:${rem(alto)}`}>
+        <div data-canvas class="absolute top-0 left-0 origin-top-left" style={`width:${rem(ANCHO)};height:${rem(alto)}`}>
+          <!-- Conectores: unen posiciones, no pasos, así que no cambian al reordenar -->
+          <svg data-svg class="absolute inset-0 size-full" viewBox={`0 0 ${ANCHO} ${alto}`} fill="none" aria-hidden="true">
+            <defs>
+              <marker id={m('on')} viewBox="0 0 10 10" refX="5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1l4 4-4 4" stroke="#4ade80" stroke-width="2" fill="none" stroke-linecap="round" /></marker>
+            </defs>
+            {
+              columna.slice(1).map((_, i) => (
+                <path data-arista={i} d={arista(i)} stroke="#4ade80" stroke-width="2.5" stroke-dasharray="7 6" marker-end={`url(#${m('on')})`} class="animate-marcha" />
+              ))
+            }
+            {destino && <path data-arista-destino d={`M${NODO} ${yUltimo} H${cx(X_DESTINO) - 20} Q${cx(X_DESTINO)} ${yUltimo} ${cx(X_DESTINO)} ${yUltimo - 20} V94`} stroke="#4ade80" stroke-width="2.5" stroke-dasharray="7 6" marker-end={`url(#${m('on')})`} class="animate-marcha" />}
+          </svg>
+
+          <!-- Nodos -->
+          <ol class="m-0 list-none p-0">
+            {
+              [...columna, ...(destino ? [destino] : [])].map(({ paso, i }, pos) => {
+                const enColumna = !paso.destino;
+                const circulo = !!paso.compacto;
+                const estilo = !enColumna
+                  ? `left:${rem(X_DESTINO)};top:${rem(20)};width:${rem(NODO)};height:${rem(ALTO_NODO)}`
+                  : `left:0;top:${rem(top(pos))};width:${rem(NODO)};height:${rem(ALTO_NODO)}`;
+                // Cambio de grupo: círculo morado con su nombre al lado (asa y tachita a la izquierda).
+                if (circulo) {
+                  const xc = NODO / 2 - CIRCULO / 2;
+                  return (
+                    <li data-paso={i} data-columna="true" data-destino="false" data-opcional="false" data-compacto="true" data-con="false" class="group absolute transition-[top] duration-200 data-[arrastrando=true]:z-10 data-[arrastrando=true]:transition-none" style={estilo}>
+                      <button
+                        type="button"
+                        data-abrir
+                        class="absolute top-0 flex h-full cursor-pointer items-center gap-3 rounded-full pr-2 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-ring"
+                        style={`left:${rem(xc)}`}
+                      >
+                        <span class="relative grid shrink-0 place-items-center rounded-full border-2 border-violet-line bg-violet-bg text-violet-fg shadow-[0_0_0_5px_rgb(109_91_208/0.15)] transition group-hover:brightness-125 group-data-[sel=true]:border-brand-ring group-data-[sel=true]:ring-3 group-data-[sel=true]:ring-brand-ring/40 group-data-[arrastrando=true]:shadow-2xl group-data-[arrastrando=true]:shadow-black/70" style={`width:${rem(CIRCULO)};height:${rem(CIRCULO)}`}>
+                          <Icon name={paso.icon} size={22} strokeWidth={1.9} />
+                          <span data-cuenta aria-hidden="true" class="pointer-events-none absolute -top-1.5 -right-1.5 grid size-5.5 place-items-center rounded-full border-2 border-violet-line bg-ink text-[0.625rem] font-bold text-white group-data-[con=false]:hidden group-data-[con=true]:border-brand-ring group-data-[con=true]:bg-brand" />
+                        </span>
+                        <span class="flex max-w-26 flex-col leading-tight">
+                          <span data-titulo class="text-[0.8125rem] font-bold text-violet-fg">{paso.titulo}</span>
+                          {paso.destinoFijo ? <span class="text-xs font-medium text-fg-2">a {paso.destinoFijo}</span> : <span class="sr-only">{paso.detalle}</span>}
+                        </span>
+                        <span class="sr-only">, <span data-cuenta-sr>sin opciones elegidas</span>. Clic para configurar.</span>
+                      </button>
+                      <button
+                        type="button"
+                        data-asa
+                        aria-label={`Mover ${paso.titulo}. Usa las flechas arriba y abajo.`}
+                        title="Arrastra para cambiar el orden"
+                        class="absolute top-1/2 grid h-10 w-6 -translate-y-1/2 cursor-grab touch-none place-items-center rounded-md text-muted transition hover:bg-chip hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-ring active:cursor-grabbing"
+                        style={`left:${rem(xc - 32)}`}
+                      >
+                        <Icon name="grip" size={16} />
+                      </button>
+                      <button
+                        type="button"
+                        data-quitar-nodo
+                        aria-label={`Quitar ${paso.titulo} del flujo`}
+                        title="Quitar del flujo"
+                        class="absolute top-1/2 grid size-8 -translate-y-1/2 cursor-pointer place-items-center rounded-md text-muted transition hover:bg-red-500/15 hover:text-red-400 focus-visible:outline-2 focus-visible:outline-red-400"
+                        style={`left:${rem(xc - 70)}`}
+                      >
+                        <Icon name="x" size={16} strokeWidth={2.2} />
+                      </button>
+                    </li>
+                  );
+                }
+                return (
+                  <li data-paso={i} data-columna={String(enColumna)} data-destino={String(!enColumna)} data-opcional={String(!!paso.opcional)} data-compacto="false" data-con="false" class={nodo} style={estilo}>
+                    <button
+                      type="button"
+                      data-abrir
+                      class:list={[
+                        'flex size-full cursor-pointer items-center pr-11 text-left transition hover:bg-white/3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-ring',
+                        'gap-3 rounded-[0.625rem]',
+                        enColumna ? 'pl-8' : 'pl-3',
+                      ]}
+                    >
+                      <span class="grid size-10 shrink-0 place-items-center rounded-lg bg-chip">
+                        <Icon name={paso.icon} size={20} />
+                      </span>
+                      <span class="flex min-w-0 flex-col gap-0.5">
+                        <span data-titulo class="truncate text-sm font-bold">{paso.titulo}</span>
+                        {paso.empresaFija ? (
+                          <span class="flex items-center gap-1 truncate text-[0.8125rem] text-fg-2"><Icon name="lock" size={12} class="shrink-0 text-muted" />{paso.empresaFija}</span>
+                        ) : (
+                          <span class="truncate text-[0.8125rem] text-fg-2">{paso.detalle}</span>
+                        )}
+                      </span>
+                      <span class="sr-only">
+                        {paso.opcional ? '(opcional)' : ''}, <span data-cuenta-sr>sin opciones elegidas</span>. Clic para configurar.
+                      </span>
+                    </button>
+                    {enColumna && (
+                      <button
+                        type="button"
+                        data-asa
+                        aria-label={`Mover ${paso.titulo}. Usa las flechas arriba y abajo.`}
+                        title="Arrastra para cambiar el orden"
+                        class="absolute top-1/2 left-1 grid h-10 w-6 -translate-y-1/2 cursor-grab touch-none place-items-center rounded-md text-muted transition hover:bg-chip hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-ring active:cursor-grabbing"
+                      >
+                        <Icon name="grip" size={16} />
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      data-quitar-nodo
+                      aria-label={`Quitar ${paso.titulo} del flujo`}
+                      title="Quitar del flujo"
+                      class="absolute top-1/2 right-1.5 grid size-8 -translate-y-1/2 cursor-pointer place-items-center rounded-md text-muted transition hover:bg-red-500/15 hover:text-red-400 focus-visible:outline-2 focus-visible:outline-red-400"
+                    >
+                      <Icon name="x" size={16} strokeWidth={2.2} />
+                    </button>
+                    <span data-cuenta aria-hidden="true" class={badge} />
+                  </li>
+                );
+              })
+            }
+          </ol>
+        </div>
+      </div>
+    </div>
+    <!-- Pasos quitados: se pueden volver a agregar -->
+    <div data-bandeja hidden class="flex shrink-0 flex-wrap items-center gap-2 border-t border-line-soft px-4 py-3 sm:px-6">
+      <span class="text-[0.8125rem] text-fg-2">Pasos quitados:</span>
+      {
+        pasos.map((paso, i) => (
+          <button
+            type="button"
+            data-regresar={i}
+            hidden
+            class="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-full border border-dashed border-line-strong px-3.5 text-[0.8125rem] font-medium text-fg-2 transition hover:border-brand-ring hover:bg-brand-tint hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-ring"
+          >
+            <Icon name="plus" size={14} strokeWidth={2.2} />
+            <span class="sr-only">Agregar de nuevo</span>
+            {paso.titulo}{paso.destino && paso.detalle.startsWith('de ') ? ` ${paso.detalle}` : ''}
+          </button>
+        ))
+      }
+    </div>
+    <p data-aviso aria-live="polite" class="sr-only"></p>
+  </div>
+
+  <!-- Panel de configuración del paso elegido: siempre ocupa su lugar para que el modal no cambie de tamaño -->
+  <aside data-panel class="border-t border-line-soft bg-panel md:min-h-0 md:overflow-hidden md:border-t-0 md:border-l">
+    <div data-panel-vacio class="flex h-full flex-col items-center justify-center gap-3 px-6 py-10 text-center">
+      <span class="grid size-12 place-items-center rounded-full border-2 border-dashed border-line-strong bg-chip text-muted"><Icon name="check-square" size={22} /></span>
+      <p class="m-0 text-[0.9375rem] font-semibold">Elige un paso</p>
+      <p class="m-0 max-w-60 text-[0.8125rem] text-muted">Haz clic en un paso del diagrama para elegir sus opciones, moverlo o quitarlo.</p>
+    </div>
+    {
+      pasos.map((paso, i) => {
+        const nombre = nombresCatalogo[paso.catalogo];
+        const opciones = catalogos[paso.catalogo];
+        // Encabezado y botones fijos; solo la lista de opciones se desplaza.
+        return (
+          <div data-panel-paso={i} hidden class="flex flex-col md:h-full">
+            <div class="flex shrink-0 items-start gap-3 px-4 pt-4 pb-3 sm:px-5">
+              <span class:list={['grid size-11 shrink-0 place-items-center', paso.compacto ? 'rounded-full border-2 border-violet-line bg-violet-bg text-violet-fg' : 'rounded-lg bg-brand text-white']}><Icon name={paso.icon} size={22} /></span>
+              <div class="min-w-0 flex-1">
+                <h3 class="m-0 text-base font-bold">{paso.titulo}{paso.destino && paso.detalle.startsWith('de ') ? ` ${paso.detalle}` : ''}</h3>
+                <p class="m-0 text-[0.8125rem] text-muted">{paso.destinoFijo ? `Siempre a ${paso.destinoFijo}.` : paso.empresaFija ? `Siempre ${paso.empresaFija}.` : `Elige los ${nombre.plural} que se pueden usar en este paso.`}</p>
+              </div>
+              <button type="button" data-cerrar-panel aria-label="Cerrar panel" class="grid size-11 shrink-0 cursor-pointer place-items-center rounded-lg text-muted transition hover:bg-chip hover:text-fg focus-visible:outline-2 focus-visible:outline-brand-ring">
+                <Icon name="x" size={20} strokeWidth={2.2} />
+              </button>
+            </div>
+
+            {/* Paso fijo (p. ej. cambio a Grupo Río): no hay opciones que elegir */}
+            {paso.destinoFijo ? (
+              <div class="flex flex-col gap-3 px-4 py-4 sm:px-5 md:min-h-0 md:flex-1">
+                <div class="flex flex-wrap items-center gap-x-2.5 gap-y-2 rounded-xl border border-line bg-card px-3.5 py-3">
+                  <span class="text-[0.8125rem] font-semibold">Grupo de la {paso.origen ?? 'empresa anterior'}</span>
+                  <Icon name="arrow-right" size={16} strokeWidth={2} class="shrink-0 text-violet-fg" />
+                  <span class="inline-flex items-center gap-1.5 rounded-full border border-violet-line bg-violet-bg px-2.5 py-1 text-[0.8125rem] font-semibold whitespace-nowrap text-violet-fg"><Icon name="lock" size={12} />{paso.destinoFijo}</span>
+                </div>
+                <p class="m-0 text-[0.8125rem] leading-relaxed text-muted">
+                  Siempre se cambia a <strong class="text-fg-2">{paso.destinoFijo}</strong>: los recursos salen del grupo de la {paso.origen ?? 'empresa anterior'} y entran a {paso.destinoFijo}, donde continúa el flujo. No hay nada que elegir en este paso.
+                </p>
+              </div>
+            ) : paso.empresaFija ? (
+              <div class="flex flex-col gap-3 px-4 py-4 sm:px-5 md:min-h-0 md:flex-1">
+                <div class="flex items-center justify-between gap-3 rounded-xl border border-line bg-card px-3.5 py-3">
+                  <span class="text-sm font-semibold">{paso.empresaFija}</span>
+                  <span class="inline-flex items-center gap-1.5 text-xs text-muted"><Icon name="lock" size={12} />{grupoDe(paso.empresaFija) ?? ''}</span>
+                </div>
+                <p class="m-0 text-[0.8125rem] leading-relaxed text-muted">
+                  En esta estrategia, este paso siempre lo hace <strong class="text-fg-2">{paso.empresaFija}</strong>. No hay nada que elegir.
+                </p>
+              </div>
+            ) : (
+            <fieldset class="m-0 flex min-w-0 flex-col border-0 p-0 md:min-h-0 md:flex-1">
+                <legend class="sr-only">{nombre.plural} disponibles</legend>
+                <div class="flex shrink-0 items-center justify-between gap-2 border-b border-line-soft px-4 pb-2 sm:px-5">
+                  <span data-resumen class="text-[0.8125rem] text-fg-2"></span>
+                  <span class="flex gap-1">
+                    <button type="button" data-todas class={chico}>Todos</button>
+                    <button type="button" data-ninguna class={chico}>Ninguno</button>
+                  </span>
+                </div>
+                <div class="flex flex-col gap-2 overflow-y-auto overscroll-contain px-4 py-3 sm:px-5 md:min-h-0 md:flex-1">
+                  {opciones.map((o) => (
+                    <label class="flex min-h-12 shrink-0 cursor-pointer items-center gap-3 rounded-lg border border-line bg-card px-3 text-sm transition hover:border-line-strong has-checked:border-brand-ring has-checked:bg-brand-tint has-focus-visible:outline-2 has-focus-visible:outline-brand-ring">
+                      <input type="checkbox" value={o} class="size-4.5 shrink-0 cursor-pointer accent-brand focus-visible:outline-none" />
+                      <span class="min-w-0 flex-1">{o}</span>
+                      {paso.catalogo.startsWith('empresas') && grupoDe(o) && <span class="shrink-0 text-xs text-muted">{grupoDe(o)}</span>}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            )}
+
+            <div class="flex shrink-0 flex-col gap-3 border-t border-line-soft bg-panel-hi px-4 py-3.5 sm:px-5">
+              {!paso.destino && (
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <p class="m-0 text-[0.8125rem] whitespace-nowrap text-fg-2">Posición: <strong data-posicion class="text-fg"></strong></p>
+                  <div class="flex gap-1.5">
+                    <Button variant="outline" data-mover="-1" aria-label="Subir un lugar" title="Subir" class="min-h-10 gap-1.5 px-2.5 disabled:cursor-not-allowed disabled:opacity-40">
+                      <Icon name="arrow-left" size={16} strokeWidth={2} class="rotate-90" />Subir
+                    </Button>
+                    <Button variant="outline" data-mover="1" aria-label="Bajar un lugar" title="Bajar" class="min-h-10 gap-1.5 px-2.5 disabled:cursor-not-allowed disabled:opacity-40">
+                      <Icon name="arrow-left" size={16} strokeWidth={2} class="-rotate-90" />Bajar
+                    </Button>
+                  </div>
+                </div>
+              )}
+              <div class="grid grid-cols-2 gap-2">
+                <Button variant="ghost" data-quitar class="text-danger-fg hover:bg-red-500/15 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent">
+                  <Icon name="trash" size={16} />Quitar
+                </Button>
+                <Button data-listo>Listo</Button>
+              </div>
+              <p data-quitar-nota hidden class="m-0 text-center text-xs text-muted">El flujo necesita al menos un paso en la columna.</p>
+            </div>
+          </div>
+        );
+      })
+    }
+  </aside>
+</div>
+
+<script>
+  import { q, qa, animar, salir } from '../lib/ui';
+
+  const CLAVE = 'flujo:estrategias';
+  type Config = { orden: number[]; elegidas: Record<string, string[]>; quitados?: number[] };
+  let guardado: Record<string, Config> = {};
+  try {
+    guardado = JSON.parse(localStorage.getItem(CLAVE) ?? '{}');
+  } catch {}
+  const guardar = () => localStorage.setItem(CLAVE, JSON.stringify(guardado));
+
+  const NODO = 290;
+  const ALTO_NODO = 66;
+  const SALTO = 110;
+  const X_DESTINO = NODO + 70;
+  const DY_COMPACTO = (ALTO_NODO - 58) / 2; // círculo de 58 (CIRCULO)
+  const top = (i: number) => 20 + i * SALTO;
+  const rem = (px: number) => `${px / 16}rem`;
+  const MIN_SCALE = 0.72; // por debajo el texto ya no se lee: mejor desplazar de lado
+
+  /** Prepara un diagrama: orden, arrastre, panel de opciones y escalado. */
+  function iniciar(raiz: HTMLElement) {
+    if (raiz.dataset.listo) return;
+    raiz.dataset.listo = 'true';
+    const id = raiz.dataset.diagrama!;
+    const wrap = q('[data-fit]', raiz);
+    const box = q('[data-fit-box]', raiz);
+    const canvas = q('[data-canvas]', raiz);
+    const panel = q('[data-panel]', raiz);
+    const vacio = q('[data-panel-vacio]', raiz);
+    const aviso = q('[data-aviso]', raiz);
+    const restablecer = q<HTMLButtonElement>('[data-restablecer]', raiz);
+    const svg = q('[data-svg]', raiz);
+    const aristas = qa('[data-arista]', raiz);
+    const aristaDestino = raiz.querySelector<SVGPathElement>('[data-arista-destino]');
+    const bandeja = q('[data-bandeja]', raiz);
+    const destinoP = qa('[data-paso]', raiz).find((n) => n.dataset.destino === 'true');
+    const nodos = qa('[data-paso]', raiz);
+    const columna = nodos.filter((n) => n.dataset.columna === 'true');
+    const base = columna.map((n) => Number(n.dataset.paso));
+    const nodo = (p: number) => nodos.find((n) => Number(n.dataset.paso) === p)!;
+    const vistaDe = (p: number) => qa('[data-panel-paso]', panel).find((v) => Number(v.dataset.panelPaso) === p)!;
+    const titulo = (p: number) => q('[data-titulo]', nodo(p)).textContent!.trim();
+
+    // Configuración guardada. `orden` solo tiene los pasos de la columna que siguen en el flujo;
+    // `quitados`, los que se quitaron (de la columna o el destino). Si el flujo cambió, se reinicia.
+    const conf = (guardado[id] ??= { orden: [...base], elegidas: {} });
+    conf.quitados ??= [];
+    const todos = [...conf.orden, ...conf.quitados.filter((p) => base.includes(p))].sort().join();
+    if (todos !== [...base].sort().join() || !conf.orden.length) {
+      conf.orden = [...base];
+      conf.quitados = [];
+    }
+    let orden = [...conf.orden];
+    const quitados = new Set(conf.quitados);
+    let abierto: number | null = null;
+
+    // ---------- Escalado ----------
+    let escala = 1;
+    function ajustar() {
+      if (!wrap.getClientRects().length) return; // oculto
+      const cs = getComputedStyle(wrap);
+      const disponible = wrap.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      escala = Math.max(MIN_SCALE, Math.min(1, disponible / canvas.offsetWidth));
+      canvas.style.transform = `scale(${escala})`;
+      box.style.width = `${canvas.offsetWidth * escala}px`;
+      box.style.height = `${canvas.offsetHeight * escala}px`;
+    }
+    new ResizeObserver(ajustar).observe(wrap);
+    addEventListener('resize', ajustar);
+
+    // ---------- Orden ----------
+    /** Acomoda nodos, flechas y tamaño del lienzo según los pasos que siguen en el flujo. */
+    // Las flechas tocan el borde real del nodo (el círculo es más bajo que una tarjeta).
+    const desfase = (n: HTMLElement) => (n.dataset.compacto === 'true' ? DY_COMPACTO : 0);
+    function colocar(excepto?: HTMLElement) {
+      orden.forEach((p, i) => {
+        const n = nodo(p);
+        if (n !== excepto) n.style.top = rem(top(i));
+      });
+      const hayDestino = !!destinoP && !quitados.has(Number(destinoP.dataset.paso));
+      const ancho = hayDestino ? X_DESTINO + NODO : NODO;
+      const alto = (orden.length - 1) * SALTO + 110;
+      canvas.style.width = rem(ancho);
+      canvas.style.height = rem(alto);
+      svg.setAttribute('viewBox', `0 0 ${ancho} ${alto}`);
+      aristas.forEach((a, i) => {
+        a.toggleAttribute('hidden', i >= orden.length - 1);
+        if (i >= orden.length - 1) return;
+        // La flecha toca el borde real de cada nodo (los compactos son más bajos).
+        const y1 = top(i) + ALTO_NODO - desfase(nodo(orden[i]));
+        const y2 = top(i + 1) + desfase(nodo(orden[i + 1])) - 6;
+        a.setAttribute('d', `M${NODO / 2} ${y1} V${y2}`);
+      });
+      if (aristaDestino) {
+        const y = top(orden.length - 1) + ALTO_NODO / 2;
+        const cx = X_DESTINO + NODO / 2;
+        aristaDestino.setAttribute('d', `M${NODO} ${y} H${cx - 20} Q${cx} ${y} ${cx} ${y - 20} V94`);
+        aristaDestino.toggleAttribute('hidden', !hayDestino);
+      }
+      for (const n of nodos) n.hidden = quitados.has(Number(n.dataset.paso));
+      for (const b of qa<HTMLButtonElement>('[data-regresar]', bandeja)) b.hidden = !quitados.has(Number(b.dataset.regresar));
+      bandeja.hidden = !quitados.size;
+      restablecer.hidden = orden.join() === base.join() && !quitados.size;
+      // El último paso de la columna no se puede quitar: se oculta su tachita.
+      for (const n of nodos) q('[data-quitar-nodo]', n).hidden = n.dataset.destino !== 'true' && orden.length <= 1;
+      posicionPanel();
+      ajustar();
+    }
+    function guardarOrden() {
+      conf.orden = [...orden];
+      conf.quitados = [...quitados];
+      guardar();
+    }
+    const avisar = (p: number) => (aviso.textContent = `${titulo(p)}: posición ${orden.indexOf(p) + 1} de ${orden.length}.`);
+    function mover(p: number, d: number) {
+      const i = orden.indexOf(p);
+      const j = i + d;
+      if (j < 0 || j >= orden.length) return;
+      [orden[i], orden[j]] = [orden[j], orden[i]];
+      colocar();
+      guardarOrden();
+      avisar(p);
+    }
+    restablecer.addEventListener('click', () => {
+      cerrar();
+      orden = [...base];
+      quitados.clear();
+      colocar();
+      guardarOrden();
+      aviso.textContent = 'Flujo restablecido.';
+    });
+
+    // ---------- Quitar y volver a agregar ----------
+    function quitar(p: number) {
+      const n = nodo(p);
+      if (n.dataset.destino !== 'true' && orden.length <= 1) return; // siempre queda al menos un paso
+      cerrar(false);
+      salir(n, () => {
+        n.classList.remove('animate-out', 'pointer-events-none');
+        quitados.add(p);
+        orden = orden.filter((x) => x !== p);
+        colocar();
+        guardarOrden();
+        aviso.textContent = `${titulo(p)} se quitó del flujo.`;
+        q<HTMLButtonElement>(`[data-regresar="${p}"]`, bandeja).focus();
+      });
+    }
+    for (const b of qa<HTMLButtonElement>('[data-regresar]', bandeja)) {
+      b.addEventListener('click', () => {
+        const p = Number(b.dataset.regresar);
+        quitados.delete(p);
+        if (nodo(p).dataset.destino !== 'true') {
+          // Regresa a su lugar original respecto de los pasos que siguen en el flujo.
+          const i = orden.filter((x) => base.indexOf(x) < base.indexOf(p)).length;
+          orden.splice(i, 0, p);
+        }
+        colocar();
+        guardarOrden();
+        animar(nodo(p), 'animate-pop');
+        aviso.textContent = `${titulo(p)} se agregó de nuevo al flujo.`;
+        q<HTMLButtonElement>('[data-abrir]', nodo(p)).focus();
+      });
+    }
+
+    // Arrastre con el asa (mouse, dedo o lápiz) y flechas ↑ ↓ con el teclado.
+    for (const n of columna) {
+      const p = Number(n.dataset.paso);
+      const asa = q<HTMLButtonElement>('[data-asa]', n);
+      asa.addEventListener('keydown', (e) => {
+        const d = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0;
+        if (!d) return;
+        e.preventDefault();
+        mover(p, d);
+      });
+      asa.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0) return;
+        e.preventDefault();
+        asa.setPointerCapture(e.pointerId);
+        const unidad = canvas.offsetHeight / ((orden.length - 1) * SALTO + 110); // px reales por px de diseño (sin escalar)
+        const inicioY = e.clientY;
+        const inicioTop = top(orden.indexOf(p));
+        let actual = orden.indexOf(p);
+        n.dataset.arrastrando = 'true';
+
+        const alMover = (ev: PointerEvent) => {
+          const dy = (ev.clientY - inicioY) / escala / unidad;
+          const t = Math.min(Math.max(inicioTop + dy, top(0) - 10), top(orden.length - 1) + 10);
+          n.style.top = rem(t);
+          const meta = Math.min(Math.max(Math.round((t - 20) / SALTO), 0), orden.length - 1);
+          if (meta !== actual) {
+            orden.splice(actual, 1);
+            orden.splice(meta, 0, p);
+            actual = meta;
+            colocar(n); // los demás se recorren mientras se arrastra
+          }
+        };
+        const alSoltar = () => {
+          asa.removeEventListener('pointermove', alMover);
+          asa.removeEventListener('pointerup', alSoltar);
+          asa.removeEventListener('pointercancel', alSoltar);
+          delete n.dataset.arrastrando;
+          colocar();
+          if (orden.join() !== conf.orden.join()) {
+            guardarOrden();
+            avisar(p);
+          }
+        };
+        asa.addEventListener('pointermove', alMover);
+        asa.addEventListener('pointerup', alSoltar);
+        asa.addEventListener('pointercancel', alSoltar);
+      });
+    }
+
+    // ---------- Opciones de cada paso ----------
+    function actualizarCuenta(p: number) {
+      const elegidas = conf.elegidas[p] ?? [];
+      const n = nodo(p);
+      const vista = vistaDe(p);
+      const total = qa('input', vista).length;
+      n.dataset.con = String(elegidas.length > 0);
+      q('[data-cuenta]', n).textContent = elegidas.length ? String(elegidas.length) : '';
+      q('[data-cuenta-sr]', n).textContent = elegidas.length ? `${elegidas.length} de ${total} opciones elegidas` : 'sin opciones elegidas';
+      q('[data-resumen]', vista).textContent = `${elegidas.length} de ${total} seleccionados`;
+    }
+
+    for (const vista of qa('[data-panel-paso]', panel)) {
+      const p = Number(vista.dataset.panelPaso);
+      for (const b of qa<HTMLButtonElement>('[data-mover]', vista)) b.addEventListener('click', () => mover(p, Number(b.dataset.mover)));
+      q('[data-listo]', vista).addEventListener('click', () => cerrar());
+      q('[data-cerrar-panel]', vista).addEventListener('click', () => cerrar());
+      q('[data-quitar]', vista).addEventListener('click', () => quitar(p));
+      const casillas = qa<HTMLInputElement>('input[type=checkbox]', vista);
+      if (!casillas.length) continue; // paso fijo (p. ej. cambio a Grupo Río): no hay opciones
+      const elegidas = new Set(conf.elegidas[p] ?? []);
+      for (const c of casillas) c.checked = elegidas.has(c.value);
+      const leer = () => {
+        conf.elegidas[p] = casillas.filter((c) => c.checked).map((c) => c.value);
+        guardar();
+        actualizarCuenta(p);
+        animar(q('[data-cuenta]', nodo(p)), 'animate-pop');
+      };
+      for (const c of casillas) c.addEventListener('change', leer);
+      q('[data-todas]', vista).addEventListener('click', () => {
+        for (const c of casillas) c.checked = true;
+        leer();
+      });
+      q('[data-ninguna]', vista).addEventListener('click', () => {
+        for (const c of casillas) c.checked = false;
+        leer();
+      });
+      actualizarCuenta(p);
+    }
+
+    function posicionPanel() {
+      if (abierto === null) return;
+      const ultimo = nodo(abierto).dataset.destino !== 'true' && orden.length <= 1;
+      q<HTMLButtonElement>('[data-quitar]', vistaDe(abierto)).disabled = ultimo;
+      q('[data-quitar-nota]', vistaDe(abierto)).hidden = !ultimo;
+      const pos = vistaDe(abierto).querySelector('[data-posicion]');
+      if (!pos) return;
+      const i = orden.indexOf(abierto);
+      pos.textContent = `${i + 1} de ${orden.length}`;
+      for (const b of qa<HTMLButtonElement>('[data-mover]', vistaDe(abierto))) {
+        const j = i + Number(b.dataset.mover);
+        b.disabled = j < 0 || j >= orden.length;
+      }
+    }
+
+    function abrir(p: number) {
+      const yaAbierto = abierto !== null;
+      abierto = p;
+      for (const n of nodos) n.dataset.sel = String(Number(n.dataset.paso) === p);
+      for (const v of qa('[data-panel-paso]', panel)) v.hidden = Number(v.dataset.panelPaso) !== p;
+      vacio.hidden = true;
+      raiz.dataset.panel = 'open';
+      animar(vistaDe(p), yaAbierto ? 'animate-expand' : 'animate-slide-left');
+      posicionPanel();
+      if (matchMedia('(max-width: 767px)').matches) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    function cerrar(regresarFoco = true) {
+      if (abierto === null) return;
+      const p = abierto;
+      abierto = null;
+      for (const v of qa('[data-panel-paso]', panel)) v.hidden = true;
+      vacio.hidden = false;
+      animar(vacio, 'animate-expand');
+      raiz.dataset.panel = 'closed';
+      for (const n of nodos) n.dataset.sel = 'false';
+      if (regresarFoco) q<HTMLButtonElement>('[data-abrir]', nodo(p)).focus();
+    }
+    for (const n of nodos) {
+      const p = Number(n.dataset.paso);
+      q('[data-quitar-nodo]', n).addEventListener('click', () => quitar(p));
+      q('[data-abrir]', n).addEventListener('click', () => (abierto === p ? cerrar() : abrir(p)));
+    }
+
+    colocar();
+  }
+
+  for (const raiz of qa('[data-diagrama]')) iniciar(raiz);
+  // Diagramas que se agregan después de cargar la página (p. ej. el de una estrategia nueva del catálogo).
+  addEventListener('diagrama:iniciar', (e) => iniciar((e as CustomEvent<HTMLElement>).detail));
+</script>

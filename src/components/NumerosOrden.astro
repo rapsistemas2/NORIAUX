@@ -1,0 +1,215 @@
+---
+/**
+ * "Números de la orden": resumen que se va llenando conforme avanza el registro.
+ * Lo que aún no se puede calcular se muestra en $0.00 gris, y el retorno lleva una etiqueta del paso donde se completa.
+ * Se actualiza solo cada vez que la página guarda la orden (evento `orden:guardada`).
+ * Las incidencias se guardan aparte (por número de orden) para no chocar con lo que guarda cada página.
+ */
+import Button from './Button.astro';
+import Icon from './Icon.astro';
+import { sesion } from '../data/orden';
+
+interface Props {
+  /** Paso actual (1 a 6): define qué números ya se pueden mostrar */
+  paso: number;
+}
+
+const { paso } = Astro.props;
+const fila = 'flex items-baseline justify-between gap-3';
+const etiqueta = 'text-[0.6875rem] font-semibold tracking-wider text-fg-2 uppercase';
+---
+
+<aside data-numeros data-paso={paso} aria-label="Números de la orden" class="overflow-hidden rounded-xl border border-line bg-linear-to-b from-panel-hi to-panel md:sticky md:top-0">
+  <div class="flex items-center gap-3 border-b border-line-soft px-4 py-3.5">
+    <h2 class="m-0 flex-1 text-[0.9375rem] font-bold">Números de la orden</h2>
+    <span data-n="moneda" class="rounded-md border border-line-strong bg-chip px-2 py-0.5 text-[0.6875rem] font-semibold text-fg-2">MXN</span>
+  </div>
+
+  <dl class="m-0 flex flex-col gap-2.5 px-4 pt-3.5 text-[0.8125rem]">
+    <div class={fila}><dt class="text-fg-2">Total depósito</dt><dd data-n="deposito" class="m-0 font-bold text-fg-2/40 tabular-nums">$0.00</dd></div>
+    <div class={fila}><dt class="text-fg-2">Subtotal sin IVA</dt><dd data-n="subtotal" class="m-0 font-bold text-fg-2/40 tabular-nums">$0.00</dd></div>
+    <div class={fila}><dt class="text-fg-2">Comisión empresa</dt><dd data-n="empresa" class="m-0 font-bold text-fg-2/40 tabular-nums">$0.00</dd></div>
+    <div class={fila}><dt class="text-fg-2">Comisionistas</dt><dd data-n="comisionistas" class="m-0 font-bold text-fg-2/40 tabular-nums">$0.00</dd></div>
+  </dl>
+
+  <div data-n-retorno-box data-listo="false" class="group mx-4 mt-4 mb-4 overflow-hidden rounded-xl border border-line-strong bg-card transition-colors data-[listo=true]:border-brand/70">
+    <div class="px-4 py-3.5 transition-colors group-data-[listo=true]:bg-brand-tint">
+      <div class="flex items-center justify-between gap-2">
+        <p class:list={[etiqueta, 'm-0']}>Retorno al cliente</p>
+        <span data-n="retorno-nota" class="shrink-0 rounded-full border border-line-strong px-2 py-0.5 text-[0.6875rem] whitespace-nowrap text-muted">Pendiente</span>
+      </div>
+      <p data-n="retorno" class="m-0 mt-1 text-[1.75rem] leading-tight font-bold text-fg-2/40 tabular-nums group-data-[listo=true]:text-brand-soft">$0.00</p>
+    </div>
+    <div class="flex items-baseline justify-between gap-3 border-t border-line-soft px-4 py-3 group-data-[listo=true]:border-brand/40">
+      <p class:list={[etiqueta, 'm-0']}>Saldo restante cliente</p>
+      <p data-n="saldo" class="m-0 text-lg font-bold text-fg-2/40 tabular-nums data-[listo=true]:text-warn-fg">$0.00</p>
+    </div>
+  </div>
+
+  <dl class="m-0 flex flex-col gap-1.5 border-t border-line-soft px-4 py-3.5 text-xs">
+    <div class={fila}><dt class="text-muted">Fecha</dt><dd data-n="fecha" class="m-0 text-fg-2 tabular-nums">—</dd></div>
+    <div class={fila}><dt class="text-muted">Ejecutivo</dt><dd class="m-0 text-right text-fg-2">{sesion.ejecutivo}</dd></div>
+    <div class={fila}><dt class="text-muted">Registrado por</dt><dd class="m-0 text-right text-fg-2">{sesion.registradoPor}</dd></div>
+  </dl>
+
+  <!-- Incidencias -->
+  <div class="flex flex-col gap-2.5 border-t border-line-soft px-4 pt-3 pb-4">
+    <div class="flex items-center justify-between gap-3">
+      <p class:list={[etiqueta, 'm-0']}>Incidencias</p>
+      <button type="button" data-inc-abrir class="-mr-2 min-h-9 cursor-pointer rounded-md px-2 text-[0.8125rem] font-semibold text-brand-soft transition hover:bg-chip focus-visible:outline-2 focus-visible:outline-brand-ring">Reportar incidencia</button>
+    </div>
+    <p data-inc-vacio class="m-0 flex items-center gap-2 text-[0.8125rem] text-fg-2"><Icon name="lifebuoy" size={16} class="shrink-0 text-muted" />Sin incidencias activas.</p>
+    <ul data-inc-lista class="m-0 flex list-none flex-col gap-2 p-0"></ul>
+    <template data-inc-tpl>
+      <li class="animate-rise flex items-start gap-2.5 rounded-lg border border-warn/40 bg-warn-bg/60 px-3 py-2.5 text-[0.8125rem]">
+        <Icon name="info" size={16} class="mt-0.5 shrink-0 text-warn-fg" />
+        <span class="min-w-0 flex-1">
+          <span data-i="texto" class="block break-words text-fg"></span>
+          <span data-i="fecha" class="block text-xs text-fg-2"></span>
+        </span>
+        <button type="button" data-i="resolver" class="min-h-9 shrink-0 cursor-pointer rounded-md px-2 text-xs font-medium text-ok-fg hover:bg-ok-bg focus-visible:outline-2 focus-visible:outline-brand-ring">Resuelta</button>
+      </li>
+    </template>
+  </div>
+</aside>
+
+<dialog
+  data-inc-modal
+  aria-labelledby="inc-titulo"
+  class="m-auto w-[min(30rem,calc(100%-2rem))] scale-95 rounded-2xl border border-line-strong bg-linear-to-b from-panel-hi to-panel p-0 text-fg opacity-0 shadow-2xl shadow-black/60 transition-all transition-discrete duration-200 backdrop:bg-black/0 backdrop:transition-all backdrop:transition-discrete backdrop:duration-200 open:scale-100 open:opacity-100 open:backdrop:bg-black/60 starting:open:scale-95 starting:open:opacity-0 starting:open:backdrop:bg-black/0 motion-reduce:transition-none"
+>
+  <form data-inc-form novalidate class="flex flex-col gap-4 p-5 sm:p-6">
+    <div class="flex items-start gap-3.5">
+      <span class="grid size-11 shrink-0 place-items-center rounded-lg bg-warn-bg text-warn-fg"><Icon name="lifebuoy" size={22} /></span>
+      <div class="min-w-0 flex-1">
+        <h2 id="inc-titulo" class="m-0 text-lg font-bold">Reportar incidencia</h2>
+        <p class="m-0 text-[0.8125rem] text-muted">Describe qué no funciona en esta orden.</p>
+      </div>
+      <button type="button" data-inc-cerrar aria-label="Cerrar" class="grid size-11 shrink-0 cursor-pointer place-items-center rounded-lg border border-red-500/50 bg-red-500/15 text-red-400 transition hover:bg-red-500/30 hover:text-red-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-400">
+        <Icon name="x" size={20} strokeWidth={2.4} />
+      </button>
+    </div>
+    <label class="flex flex-col gap-1.5 text-[0.8125rem] text-fg-2">
+      Descripción
+      <textarea name="texto" rows="4" required placeholder="Ej. El ingreso de BBVA no aparece en el total." class="resize-y rounded-lg border border-muted bg-field px-3 py-2.5 text-sm text-fg outline-none placeholder:text-muted/70 focus:border-brand-ring focus:ring-3 focus:ring-brand-ring/25"></textarea>
+    </label>
+    <p data-inc-error hidden role="alert" class="animate-shake m-0 text-[0.8125rem] text-danger-fg">Escribe qué está pasando.</p>
+    <div class="flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end">
+      <Button variant="outline" data-inc-cancelar class="w-full sm:w-auto">Cancelar</Button>
+      <Button type="submit" class="w-full sm:w-auto sm:px-6">Enviar reporte</Button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+  import { q, setText, toast as avisoPie, salir } from '../lib/ui';
+  import { loadOrden, money, totalDeposito, comisionTotal, comisionComisionistas, retornoCliente, saldoRestanteCliente, fechaCorta, IVA, type Orden } from '../lib/orden';
+
+  // No todas las páginas tienen el pie con mensajes (p. ej. Aprobación).
+  const toast = (msg: string) => document.querySelector('[data-toast]') && avisoPie(msg);
+
+  const raiz = q('[data-numeros]');
+  const paso = Number(raiz.dataset.paso);
+  const n = (k: string) => q(`[data-n="${k}"]`, raiz);
+
+  /** Pone un valor, o $0.00 en gris si todavía no se puede calcular. */
+  function valor(k: string, monto: number | null, moneda: string) {
+    const el = n(k);
+    const antes = el.dataset.listo === 'true';
+    el.dataset.listo = String(monto !== null);
+    el.classList.toggle('text-fg-2/40', monto === null); // pendiente: más tenue que un valor real
+    const texto = money(monto ?? 0, moneda);
+    // Destella solo si un número ya calculado cambia (no al aparecer por primera vez).
+    if (!antes) el.textContent = texto;
+    else setText(el, texto);
+  }
+
+  function render(o: Orden | null) {
+    const moneda = o?.moneda ?? 'MXN';
+    n('moneda').textContent = moneda;
+    const deposito = o ? totalDeposito(o) : 0;
+    const hayIngresos = !!o?.ingresos?.length;
+    const hayEstrategias = !!o?.estrategias?.length;
+    const hayComisionistas = paso >= 3; // los comisionistas se confirman en el paso 3
+
+    valor('deposito', hayIngresos ? deposito : null, moneda);
+    valor('subtotal', hayIngresos ? deposito / (1 + IVA) : null, moneda);
+    valor('empresa', o && hayEstrategias ? comisionTotal(o, deposito) : null, moneda);
+    valor('comisionistas', o && hayComisionistas ? comisionComisionistas(o, deposito) : null, moneda);
+
+    // El retorno necesita ingresos, estrategias y comisionistas.
+    const listo = !!o && hayIngresos && hayEstrategias && hayComisionistas;
+    valor('retorno', listo ? retornoCliente(o!) : null, moneda);
+    valor('saldo', listo ? saldoRestanteCliente(o!) : null, moneda);
+    q('[data-n-retorno-box]', raiz).dataset.listo = String(listo);
+    n('retorno-nota').textContent = `Pendiente · paso ${!hayIngresos ? 1 : !hayEstrategias ? 2 : 3}`;
+    n('retorno-nota').hidden = listo;
+    n('fecha').textContent = o?.fecha ? fechaCorta(o.fecha) : '—';
+    renderIncidencias(o?.orden ?? '');
+  }
+
+  // ---------- Incidencias ----------
+  type Incidencia = { id: number; texto: string; fecha: string };
+  const CLAVE = 'flujo:incidencias';
+  const todas = (): Record<string, Incidencia[]> => {
+    try {
+      return JSON.parse(localStorage.getItem(CLAVE) ?? '{}');
+    } catch {
+      return {};
+    }
+  };
+  let numOrden = '';
+  const lista = q('[data-inc-lista]', raiz);
+  const tpl = q<HTMLTemplateElement>('[data-inc-tpl]', raiz);
+
+  function renderIncidencias(orden: string) {
+    numOrden = orden;
+    const activas = todas()[orden] ?? [];
+    lista.replaceChildren(
+      ...activas.map((inc) => {
+        const li = tpl.content.firstElementChild!.cloneNode(true) as HTMLElement;
+        q('[data-i="texto"]', li).textContent = inc.texto;
+        q('[data-i="fecha"]', li).textContent = `Reportada el ${fechaCorta(inc.fecha)}`;
+        q('[data-i="resolver"]', li).setAttribute('aria-label', `Marcar como resuelta: ${inc.texto}`);
+        q('[data-i="resolver"]', li).addEventListener('click', () =>
+          salir(li, () => {
+            const t = todas();
+            t[orden] = (t[orden] ?? []).filter((x) => x.id !== inc.id);
+            localStorage.setItem(CLAVE, JSON.stringify(t));
+            renderIncidencias(orden);
+            toast('Incidencia resuelta');
+          }),
+        );
+        return li;
+      }),
+    );
+    q('[data-inc-vacio]', raiz).hidden = activas.length > 0;
+  }
+
+  const modal = q<HTMLDialogElement>('[data-inc-modal]');
+  const form = q<HTMLFormElement>('[data-inc-form]');
+  const texto = form.elements.namedItem('texto') as HTMLTextAreaElement;
+  q('[data-inc-abrir]', raiz).addEventListener('click', () => {
+    form.reset();
+    q('[data-inc-error]').hidden = true;
+    modal.showModal();
+    texto.focus();
+  });
+  for (const s of ['[data-inc-cerrar]', '[data-inc-cancelar]']) q(s, modal).addEventListener('click', () => modal.close());
+  modal.addEventListener('click', (e) => e.target === modal && modal.close());
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const t = texto.value.trim();
+    q('[data-inc-error]').hidden = !!t;
+    if (!t) return;
+    const todo = todas();
+    (todo[numOrden] ??= []).push({ id: Date.now(), texto: t, fecha: new Date().toISOString().slice(0, 10) });
+    localStorage.setItem(CLAVE, JSON.stringify(todo));
+    modal.close();
+    renderIncidencias(numOrden);
+    toast('Incidencia reportada');
+  });
+
+  addEventListener('orden:guardada', (e) => render((e as CustomEvent<Orden>).detail));
+  render(loadOrden());
+</script>
